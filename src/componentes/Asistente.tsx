@@ -165,7 +165,7 @@ function Conversacion({ alCerrar }: { alCerrar: () => void }) {
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-linea px-6 py-4 sm:px-8">
-        <p className={`text-[13px] leading-snug text-gris ${asunto ? 'hidden' : ''}`}>Orienta, pero no sustituye a un abogado. Todavía sigue un guion: la IA no está conectada.</p>
+        <p className={`text-[13px] leading-snug text-gris ${asunto ? 'hidden' : ''}`}>Orienta, pero no sustituye a un abogado. En esta demostración sigue un guion de preguntas, sin IA.</p>
         {asunto && <button type="button" className="boton boton-discreto -ml-2.5" onClick={volver}>Volver</button>}
         {asunto && fase !== 'pregunta' && (
           <button type="submit" form="paso" className="boton boton-lleno">{fase !== 'resumen' ? 'Continuar' : enviando ? 'Enviando…' : 'Confirmar y enviar'}</button>
@@ -203,7 +203,7 @@ export function Asistente() {
             <Lechuza className="size-10 sm:size-12" />
             <div>
               <p className="font-serif text-[20px] leading-tight sm:text-[23px] text-marino">¿No sabe por dónde empezar?</p>
-              <p className="mt-2 sm:leading-relaxed">Nuestro asistente de IA ordena su caso, le dice qué papeles reunir y prepara un resumen para su abogado.</p>
+              <p className="mt-2 sm:leading-relaxed">Nuestro asistente ordena su caso, le dice qué papeles reunir y prepara un resumen para su abogado.</p>
             </div>
           </div>
           <div className="mt-3 flex justify-end gap-2 sm:mt-5">
@@ -221,7 +221,7 @@ export function Asistente() {
       <dialog ref={dialogo} className="panel-asistente" aria-label="Asistente del despacho">
         <div className="sobre-marino flex items-center gap-3 bg-marino px-6 py-4 text-crema sm:px-8">
           <Lechuza className="size-10" />
-          <p className="grow leading-tight"><span className="block font-serif text-[20px]">Asistente de IA</span><span className="text-[13px] text-crema/80">Demostración</span></p>
+          <p className="grow leading-tight"><span className="block font-serif text-[20px]">Asistente del despacho</span><span className="text-[13px] text-crema/80">Demostración</span></p>
           <button type="button" className="boton boton-crema" onClick={() => dialogo.current?.close()}>Cerrar</button>
         </div>
         <Conversacion key={sesion} alCerrar={() => { dialogo.current?.close(); setSesion(sesion + 1) }} />
