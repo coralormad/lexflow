@@ -112,7 +112,7 @@ npm run dev
 
 ### Publicarla
 
-La configuración para [Vercel](https://vercel.com) está en `vercel.json`: direcciones internas y cabeceras de seguridad. Al importar el repositorio, añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` como variables de entorno. Si falta alguna, la publicación se detiene y lo dice.
+La configuración para [Vercel](https://vercel.com) está en `vercel.json`: direcciones internas y cabeceras de seguridad. Al importar el repositorio, añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` como variables de entorno. También valen las que crea la conexión automática de Supabase (`VITE_PUBLIC_SUPABASE_…`). Si falta alguna, la publicación se detiene y lo dice.
 
 <details>
 <summary>Activar la lectura con IA (de pago)</summary>
