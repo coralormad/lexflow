@@ -1,0 +1,186 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router'
+import { AbrirArchivo } from '../componentes/AbrirArchivo'
+import { Cabecera } from '../componentes/Cabecera'
+import { citaContiene, contrastar, localizarCita } from '../dominio/citas'
+import { ETIQUETAS, fechaCorta, leerValor, mostrarValor } from '../dominio/formato'
+import type { Documento, Expediente, Extraccion } from '../dominio/tipos'
+import { useEstado } from '../estado'
+import { NoEncontrado } from './NoEncontrado'
+
+const idCita = (x: string) => `cita-${x}`
+const idDato = (x: string) => `dato-${x}`
+
+function mostrar(id: string, conRaton: boolean, block: ScrollLogicalPosition = 'center') {
+  const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.getElementById(id)?.scrollIntoView({ block, behavior: conRaton && !reducido ? 'smooth' : 'instant' })
+}
+
+export function Lectura() {
+  const { id, doc } = useParams()
+  const [parametros] = useSearchParams()
+  const { expedientes } = useEstado()
+  const e = expedientes.find((x) => x.id === id)
+  const d = e?.documentos.find((x) => x.id === doc)
+  const inicial = parametros.get('dato')
+  const [activo, setActivo] = useState<string | null>(inicial)
+
+  useEffect(() => {
+    if (inicial) mostrar(idCita(inicial), false)
+  }, [inicial])
+
+  if (!e || !d || d.paginas.length === 0) return <NoEncontrado />
+  const pendientes = d.extracciones.filter((x) => x.estado === 'pendiente').length
+
+  return (
+    <>
+      <Cabecera titulo={d.titulo} previo={<Link to={`/expedientes/${e.id}`} className="enlace text-crema">Volver a {e.titulo}</Link>}>
+        <p className="mt-5 text-[17px]">{d.tipo}, {fechaCorta(d.fecha)}</p>
+        {!d.ruta && <p className="mt-3 max-w-[60ch]">Demostración: el documento y sus datos se han preparado a mano, sin IA. La comprobación de citas y la revisión son reales.</p>}
+        {d.ruta && <div className="mt-5 flex flex-wrap gap-2"><AbrirArchivo documento={d} clase="boton-crema" /></div>}
+      </Cabecera>
+
+      <div className="contenedor mt-10 grid gap-10 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <section aria-label="Datos encontrados" className="xl:sticky xl:top-6 xl:order-2 xl:max-h-[calc(100dvh-48px)] xl:self-start xl:overflow-y-auto xl:[scrollbar-width:thin]">
+          <h2 className="text-[26px] leading-tight">{pendientes ? `${pendientes} ${pendientes === 1 ? 'dato' : 'datos'} por revisar` : d.extracciones.length ? 'Todo revisado' : 'Sin datos para la ficha'}</h2>
+          <p className="mt-1 mb-5 text-gris">{d.extracciones.length ? 'Nada cambia en la ficha hasta que lo apruebes.' : 'La IA no ha encontrado ningún dato que proponer. Revisa el documento por si falta algo.'}</p>
+          <ul>
+            {d.extracciones.map((x) => (
+              <Dato key={x.id} e={e} d={d} x={x} activo={activo === x.id} alVerCita={(raton) => { setActivo(x.id); mostrar(idCita(x.id), raton) }} />
+            ))}
+          </ul>
+        </section>
+        <section aria-label="Documento" className="space-y-6 bg-niebla p-3 sm:p-8 xl:order-1">
+          {d.paginas.map((parrafos, p) => (
+            <article key={p} aria-label={`Página ${p + 1}`} className="mx-auto max-w-[680px] bg-white px-6 py-10 sm:px-14 sm:py-16">
+              {parrafos.length === 0 && <p className="text-gris">Esta página no tiene texto que se pueda leer. Mírala en el archivo original.</p>}
+              {parrafos.map((texto, i) => (
+                <Parrafo key={i} texto={texto} pagina={p} parrafo={i} d={d} activo={activo} alPulsar={(x, raton) => { setActivo(x); mostrar(idDato(x), raton, 'nearest') }} />
+              ))}
+              <p className="mt-10 text-center text-[13px] text-gris">Página {p + 1} de {d.paginas.length}</p>
+            </article>
+          ))}
+        </section>
+      </div>
+    </>
+  )
+}
+
+interface PropsParrafo {
+  texto: string
+  pagina: number
+  parrafo: number
+  d: Documento
+  activo: string | null
+  alPulsar: (extraccion: string, raton: boolean) => void
+}
+
+function Parrafo({ texto, pagina, parrafo, d, activo, alPulsar }: PropsParrafo) {
+  const marcas = d.extracciones
+    .map((x) => ({ x, u: localizarCita(d.paginas, x.cita) }))
+    .filter((m) => m.u?.pagina === pagina && m.u.parrafo === parrafo)
+    .sort((a, b) => a.u!.inicio - b.u!.inicio)
+  const limpio = texto.replace(/\s+/g, ' ').trim()
+  const cabecera = limpio === limpio.toUpperCase()
+  const trozos = []
+  let desde = 0
+  for (const { x, u } of marcas) {
+    if (!u || u.inicio < desde) continue
+    trozos.push(limpio.slice(desde, u.inicio))
+    trozos.push(
+      <mark key={x.id} id={idCita(x.id)} role="button" tabIndex={0} className="cita" data-activa={activo === x.id} aria-label={`${limpio.slice(u.inicio, u.fin)}. Ver dato: ${ETIQUETAS[x.campo]}`}
+        onClick={() => alPulsar(x.id, true)}
+        onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alPulsar(x.id, false) } }}>
+        {limpio.slice(u.inicio, u.fin)}
+      </mark>,
+    )
+    desde = u.fin
+  }
+  trozos.push(limpio.slice(desde))
+  return <p className={`mb-4 font-serif text-[17px] leading-[1.65] ${cabecera ? 'font-semibold' : ''}`}>{trozos}</p>
+}
+
+const CONTRASTE = {
+  coincide: { texto: 'Coincide con la ficha', color: 'text-ok' },
+  nuevo: { texto: 'No consta en la ficha', color: 'text-gris' },
+}
+
+function Dato({ e, d, x, activo, alVerCita }: { e: Expediente; d: Documento; x: Extraccion; activo: boolean; alVerCita: (raton: boolean) => void }) {
+  const { aprobar, descartar, deshacer, ultimaRevision } = useEstado()
+  const [editando, setEditando] = useState(false)
+  const [error, setError] = useState(false)
+  const entrada = useRef<HTMLInputElement>(null)
+  const ubicacion = localizarCita(d.paginas, x.cita)
+  const contiene = citaContiene(x)
+  const verificado = ubicacion !== null && contiene
+  const contraste = contrastar(e, x)
+  const nombre = ETIQUETAS[x.campo]
+  const inicial = x.campo === 'cuantia' ? Number(x.valor).toFixed(2).replace('.', ',') : x.valor
+
+  const guardar = () => {
+    const valor = leerValor(x.campo, entrada.current?.value ?? '')
+    if (valor === null) {
+      setError(true)
+      entrada.current?.focus()
+      return
+    }
+    setEditando(false)
+    aprobar(e.id, d.id, x.id, valor)
+  }
+
+  return (
+    <li id={idDato(x.id)} className={`border-t border-linea px-4 py-5 transition-colors duration-150 ${activo ? 'bg-papel' : ''}`}>
+      <h3 className="font-sans text-[14px] text-gris">{nombre}</h3>
+      <p className="mt-0.5 text-[18px] font-medium text-marino">{mostrarValor(x.campo, x.valor)}</p>
+
+      {ubicacion ? (
+        <button type="button" className="enlace mt-1 py-1 text-left text-[14px]" onClick={(ev) => alVerCita(ev.detail > 0)}>
+          «{x.cita}»,{' pág.\u00a0'}{ubicacion.pagina + 1}
+        </button>
+      ) : null}
+      {!verificado && (
+        <p className={`mt-1 text-[14px] ${x.estado === 'aprobada' ? 'text-gris' : 'text-alerta'}`}>
+          {x.estado === 'aprobada' ? (ubicacion ? 'Escrito a mano.' : 'Escrito a mano, sin cita en el documento.') : `Sin verificar: ${ubicacion ? 'la cita no contiene este dato' : 'la cita no aparece en el documento'}. Escribe el dato a mano si es correcto.`}
+        </p>
+      )}
+
+      {x.estado !== 'pendiente' ? (
+        <p className="mt-3 flex min-h-10 items-center gap-2" role="status">
+          <span className={x.estado === 'aprobada' ? 'font-medium text-ok' : 'text-gris'}>
+            {x.estado === 'aprobada' ? 'Aprobado' : contraste === 'contradice' ? 'Se mantiene la ficha' : 'Descartado'}
+          </span>
+          {ultimaRevision === `${e.id}/${d.id}/${x.id}` && <button type="button" className="boton boton-discreto" onClick={deshacer}>Deshacer</button>}
+        </p>
+      ) : (
+        <>
+          {contraste === 'contradice' && x.campo !== 'tarea' ? (
+            <p className="mt-2 font-medium text-alerta">La ficha dice {mostrarValor(x.campo, e.ficha[x.campo])}</p>
+          ) : (
+            contraste !== 'contradice' && x.campo !== 'tarea' && <p className={`mt-2 text-[14px] ${CONTRASTE[contraste].color}`}>{CONTRASTE[contraste].texto}</p>
+          )}
+          {editando ? (
+            <form className="mt-3" onSubmit={(ev) => { ev.preventDefault(); guardar() }}>
+              <label htmlFor={`valor-${x.id}`} className="text-[14px] font-medium">{nombre}</label>
+              <input ref={entrada} id={`valor-${x.id}`} className="campo mt-1" type={x.campo === 'fechaLimite' ? 'date' : 'text'} inputMode={x.campo === 'cuantia' ? 'decimal' : undefined} maxLength={x.campo === 'tarea' ? 300 : 1000} defaultValue={inicial} autoFocus aria-invalid={error} aria-describedby={error ? `error-${x.id}` : undefined} onChange={() => setError(false)} />
+              {error && <p id={`error-${x.id}`} className="mt-1 text-[14px] text-alerta">{x.campo === 'cuantia' ? 'Escribe un importe, por ejemplo 42.800,00' : 'Completa este campo'}</p>}
+              <div className="mt-3 flex gap-2">
+                <button type="submit" className="boton boton-lleno">Guardar y aprobar</button>
+                <button type="button" className="boton boton-discreto" onClick={() => { setEditando(false); setError(false) }}>Cancelar</button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {verificado && (
+                <button type="button" className={`boton ${contraste === 'contradice' ? 'boton-lleno' : ''}`} onClick={() => aprobar(e.id, d.id, x.id)}>
+                  {contraste === 'contradice' ? 'Actualizar ficha' : x.campo === 'tarea' ? 'Crear tarea' : 'Aprobar'}
+                </button>
+              )}
+              <button type="button" className={`boton ${verificado ? 'boton-discreto' : ''}`} onClick={() => setEditando(true)}>{verificado ? 'Corregir' : 'Escribir a mano'}</button>
+              <button type="button" className="boton boton-discreto" onClick={() => descartar(e.id, d.id, x.id)}>{contraste === 'contradice' ? 'Mantener ficha' : 'Descartar'}</button>
+            </div>
+          )}
+        </>
+      )}
+    </li>
+  )
+}

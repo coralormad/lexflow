@@ -1,0 +1,123 @@
+# LexFlow
+
+CRM para un despacho de abogados pequeño. Responde a dos preguntas cuando llama un cliente: **dónde está su documentación** y **en qué punto está su asunto**.
+
+Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
+
+> **Acceso a la demostración:** el enlace, el usuario y la contraseña se facilitan en el mensaje de entrega. No están en el repositorio.
+
+## Qué hace
+
+**Gestión del despacho**
+
+- **Acceso** con usuario y contraseña.
+- **Clientes:** crear, editar y buscar por nombre, NIF, correo o teléfono.
+- **Expedientes** vinculados a cada cliente, con ficha, tareas, documentación necesaria y cronología.
+- **Documentos:** subir archivos a un expediente, encontrarlos y abrirlos (PDF, Word, Excel, imagen o texto, hasta 20 MB).
+
+**Lo que añade**
+
+- **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
+- **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
+- **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente.
+
+### Un recorrido de tres minutos
+
+1. Entra y mira el **Radar**. Pulsa una de las cifras para filtrar.
+2. Abre **Reclamación contractual** (2026/0012) y su **Diligencia de ordenación**: cada dato lleva su cita y su página.
+3. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
+4. Crea un cliente, ábrele un expediente y sube un archivo. Búscalo después en **Documentos**.
+5. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
+
+## Qué es demostración
+
+| Parte | Estado |
+|---|---|
+| Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
+| Radar y comprobación de citas | Reales: reglas en el código, sin IA |
+| Lectura de documentos con IA | Programada y **desactivada**, porque la API de Claude es de pago. Solo se ha probado con respuestas imitadas |
+| Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
+| Borrador para pedir documentación | Texto de ejemplo. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
+| Asistente de la web pública | Sigue un guion de preguntas, sin IA |
+| Fecha | Simulada: 8 de febrero de 2027, para que los avisos no cambien de un día a otro |
+
+## Cómo se organiza
+
+React, TypeScript, Vite y Tailwind en el navegador. Supabase para el acceso, la base de datos (PostgreSQL) y los archivos.
+
+```text
+src/dominio       Reglas: Radar, citas, validación y consultas. Sin React y con pruebas
+src/datos         Datos ficticios y única puerta de entrada a Supabase
+src/pantallas     Una pantalla por archivo
+src/componentes   Piezas compartidas
+supabase/migrations   Tablas, permisos y funciones
+supabase/functions    Lectura de documentos con IA (servidor)
+supabase/tests        Pruebas de permisos entre dos despachos
+```
+
+### Decisiones
+
+- **La IA propone y el abogado decide.** El texto del documento lo extrae el código, no la IA. Un dato solo se puede aprobar directamente si su cita existe en el documento y contiene ese dato.
+- **Lo que se resuelve con reglas no se delega en la IA.** El Radar siempre da el mismo resultado y se puede explicar.
+- **No calcula plazos procesales.** Un error ahí tiene consecuencias graves: la fecha la escribe el abogado.
+- **Clientes y expedientes no se borran.** Los expedientes se cierran, y la cronología no se puede reescribir.
+- **Dos personas no se pisan el trabajo.** Si alguien cambió el expediente antes, se avisa y se muestra la última versión.
+
+### Seguridad
+
+- Cada despacho solo ve lo suyo. Lo impone la base de datos (RLS), no la pantalla.
+- Los archivos están en un almacén privado y se abren con un enlace que caduca en un minuto.
+- Sin cuenta solo se puede enviar una consulta, con límites de tamaño y de cantidad.
+- Las claves secretas viven en el servidor. La de Supabase que usa el navegador está pensada para ser pública.
+- Las instrucciones de la IA le indican que trate los documentos como datos y no siga órdenes escritas en ellos.
+
+## Herramientas de IA
+
+| Herramienta | Para qué |
+|---|---|
+| **Claude Code** (Claude, de Anthropic) | Plan, programación, pruebas, revisión de las pantallas con datos extremos y documentación. El alcance y el diseño se aprobaron antes de programar cada parte |
+| **Higgsfield** | Las seis fotografías de la portada. Son imágenes generadas, no fotografías reales |
+| **Claude Sonnet 5.6** (API) | Lectura de documentos dentro de la aplicación. Preparada, no activada |
+
+## Qué mejoraría
+
+1. Activar la lectura con IA y medir sus aciertos con documentos variados.
+2. Una agenda con vencimientos y tareas, y poder crear tareas a mano.
+3. Alta de usuarios y responsables desde la aplicación. Hoy la lista de responsables es fija.
+4. Páginas en las listas. Con 1.000 fichas cargan en menos de un segundo, pero son muy largas.
+5. Leer documentos escaneados y archivos de Word.
+6. Una página de privacidad enlazada desde la consulta pública.
+
+## Instalación
+
+Hace falta [Node.js](https://nodejs.org) 24 y un proyecto gratuito de [Supabase](https://supabase.com).
+
+1. En Supabase, crea **un único usuario** en **Authentication → Users**.
+2. Copia el contenido de [`supabase/instalar.sql`](supabase/instalar.sql) en **SQL Editor** y ejecútalo una sola vez. Crea las tablas, los permisos y los datos ficticios.
+3. En **Authentication**, desactiva el registro de usuarios nuevos.
+4. Copia `.env.example` como `.env.local` y rellena la dirección del proyecto y su clave publicable.
+5. Instala y arranca:
+
+```bash
+npm ci
+npm run dev
+```
+
+| Orden | Qué hace |
+|---|---|
+| `npm test` | 85 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm run lint` | Revisa el código |
+| `npm run build` | Comprueba los tipos y genera la web en `dist` |
+| `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
+
+<details>
+<summary>Activar la lectura con IA (de pago)</summary>
+
+1. En **Edge Functions**, publica `supabase/functions/leer-documento/index.ts` con el nombre `leer-documento` y apaga **Verify JWT with legacy secret**. La base de datos comprueba la sesión y los permisos.
+2. Guarda tu clave de la API de Claude como secreto `ANTHROPIC_API_KEY`, con un límite de gasto.
+3. Pon `VITE_LECTURA_IA=si` en `.env.local`.
+4. Pruébala con [`docs/ejemplos/decreto-ficticio.pdf`](docs/ejemplos/decreto-ficticio.pdf) en el expediente 2026/0031: contradice su cuantía e incluye un plazo sin fecha, que no debe calcularse.
+
+El texto del documento y el nombre del cliente se envían a Anthropic. La aplicación lo avisa en pantalla.
+
+</details>

@@ -1,0 +1,256 @@
+import { PGlite } from '@electric-sql/pglite'
+import { beforeAll, describe, expect, it } from 'vitest'
+import funciones from '../migrations/20261229000100_funciones.sql?raw'
+import nucleo from '../migrations/20261229000000_nucleo.sql?raw'
+import lectura from '../migrations/20261229000200_lectura.sql?raw'
+import instalar from '../instalar.sql?raw'
+import { CLIENTES, CONSULTAS, EXPEDIENTES } from '../../src/datos/demo'
+import { anadirDocumento } from '../../src/dominio/archivos'
+import { abrirExpediente } from '../../src/dominio/consulta'
+import type { Datos } from '../../src/datos/servidor'
+import type { Expediente } from '../../src/dominio/tipos'
+
+/** Ejecuta las migraciones reales en un Postgres embebido, con dos despachos. */
+const A = '00000000-0000-4000-8000-00000000000a'
+const B = '00000000-0000-4000-8000-00000000000b'
+const ANA = '00000000-0000-4000-8000-0000000000a1'
+const BLAS = '00000000-0000-4000-8000-0000000000b1'
+const SIN_PERFIL = '00000000-0000-4000-8000-0000000000c1'
+const TABLAS = ['despachos', 'perfiles', 'clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'lecturas', 'consultas']
+
+let db: PGlite
+let clienteA = ''
+let clienteB = ''
+let expedienteB = ''
+
+const como = (usuario: string | null, sql: string, valores: unknown[] = []) =>
+  db.transaction(async (tx) => {
+    await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [usuario ?? ''])
+    await tx.exec(`set local role ${usuario ? 'authenticated' : 'anon'}`)
+    return (await tx.query<Record<string, unknown>>(sql, valores))
+  })
+
+const crearCliente = async (u: string, nombre: string) =>
+  String((await como(u, `insert into clientes (tipo, nombre) values ('persona', $1) returning id`, [nombre])).rows[0]!.id)
+const crearExpediente = async (u: string, cliente: string) =>
+  (await como(u, `insert into expedientes (cliente_id, titulo, materia, fase, responsable) values ($1, 'T', 'Civil', 'Estudio', 'X') returning id, referencia`, [cliente])).rows[0]!
+
+/** Imita lo que Supabase ya trae, incluidos sus permisos amplios por defecto. */
+async function crear() {
+  const nueva = new PGlite()
+  await nueva.exec(`
+    create role anon; create role authenticated;
+    create schema auth; create schema storage; grant usage on schema auth, storage, public to anon, authenticated;
+    create table auth.users (id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+    alter table storage.objects enable row level security; grant all on storage.objects to anon, authenticated;
+    create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:cardinality(string_to_array(name, '/')) - 1] $$;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant execute on functions to anon, authenticated;
+  `)
+  return nueva
+}
+
+const guardarExp = async (u: string, e: Expediente, cliente: unknown = null, consulta: string | null = null) =>
+  (await como(u, 'select guardar_expediente($1, $2, $3) as r', [e, cliente, consulta])).rows[0]!.r as { referencia: string; version: number }
+const cargar = async (u: string) => (await como(u, 'select cargar_datos() as r')).rows[0]!.r as Datos
+
+const crearLeible = async (u: string, expediente: string, despacho: string) =>
+  String((await como(u, `insert into documentos (expediente_id, titulo, tipo, fecha, ruta, mime) values ($1, 'Auto', 'x', '2027-01-01', $2, 'application/pdf') returning id`, [expediente, `${despacho}/${expediente}/${crypto.randomUUID()}.pdf`])).rows[0]!.id)
+const iniciar = async (u: string | null, documento: string) => (await como(u, 'select iniciar_lectura($1) as r', [documento])).rows[0]!.r as { lectura: string; ruta: string; cliente: string }
+const terminar = (u: string, id: string, datos: unknown, paginas: unknown = [['Se fija en 10,00 euros']]) => como(u, `select guardar_lectura($1, $2, $3, 'm', 1, 1)`, [id, JSON.stringify(paginas), JSON.stringify(datos)])
+
+beforeAll(async () => {
+  db = await crear()
+  await db.exec(nucleo)
+  await db.exec(funciones)
+  await db.exec(lectura)
+  await db.exec(`
+    insert into auth.users values ('${ANA}'), ('${BLAS}'), ('${SIN_PERFIL}');
+    insert into despachos (id, nombre, fecha_simulada, recibe_consultas) values ('${A}', 'A', '2027-02-08', true), ('${B}', 'B', null, false);
+    insert into perfiles (id, despacho_id, nombre) values ('${ANA}', '${A}', 'Ana'), ('${BLAS}', '${B}', 'Blas');
+    insert into consultas (despacho_id, fecha, asunto, relato, nombre, email) values ('${A}', '2027-02-07', 'otro', 'x', 'x', 'x'), ('${B}', '2027-02-07', 'otro', 'x', 'x', 'x');
+  `)
+  clienteA = await crearCliente(ANA, 'Cliente A')
+  clienteB = await crearCliente(BLAS, 'Cliente B')
+  await crearExpediente(ANA, clienteA)
+  expedienteB = String((await crearExpediente(BLAS, clienteB)).id)
+  await crearLeible(BLAS, expedienteB, B).then((d) => iniciar(BLAS, d))
+  for (const [u, e] of [[BLAS, expedienteB]] as const) {
+    await como(u, `insert into actuaciones (expediente_id, fecha, texto) values ($1, '2027-01-01', 'x')`, [e])
+    await como(u, `insert into tareas (expediente_id, vence, titulo) values ($1, '2027-01-01', 'x')`, [e])
+    await como(u, `insert into borradores (expediente_id, asunto, texto) values ($1, 'x', 'x')`, [e])
+    const doc = (await como(u, `insert into documentos (expediente_id, titulo, tipo, fecha) values ($1, 'x', 'x', '2027-01-01') returning id`, [e])).rows[0]!.id
+    await como(u, `insert into extracciones (documento_id, campo, valor, cita) values ($1, 'cuantia', '1', 'x')`, [doc])
+    await como(u, `insert into documentos_requeridos (expediente_id, nombre) values ($1, 'x')`, [e])
+  }
+}, 30_000)
+
+describe('Permisos entre despachos', () => {
+  it('todas las tablas públicas tienen RLS y están en esta prueba', async () => {
+    const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(`select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'`)
+    expect(rows.map((r) => r.relname).sort()).toEqual([...TABLAS].sort())
+    expect(rows.every((r) => r.relrowsecurity)).toBe(true)
+  })
+
+  it.each(TABLAS)('%s: Ana no ve nada del despacho B', async (tabla) => {
+    const columna = tabla === 'despachos' ? 'id' : 'despacho_id'
+    const { rows } = await como(ANA, `select ${columna} as d from ${tabla}`)
+    expect(rows.every((r) => r.d === A)).toBe(true)
+    expect((await como(BLAS, `select 1 from ${tabla}`)).rows.length).toBeGreaterThan(0)
+  })
+
+  it.each(TABLAS)('%s: sin sesión no se puede leer', async (tabla) => {
+    await expect(como(null, `select 1 from ${tabla}`)).rejects.toThrow(/permission denied/)
+  })
+
+  it('una cuenta sin despacho no ve ni crea nada', async () => {
+    expect((await como(SIN_PERFIL, 'select 1 from clientes')).rows).toHaveLength(0)
+    await expect(crearCliente(SIN_PERFIL, 'x')).rejects.toThrow()
+  })
+
+  it('no se puede editar, crear ni mover datos a otro despacho', async () => {
+    expect((await como(ANA, `update clientes set nombre = 'robado' where id = $1 returning id`, [clienteB])).rows).toHaveLength(0)
+    await expect(como(ANA, `insert into clientes (despacho_id, tipo, nombre) values ($1, 'persona', 'x')`, [B])).rejects.toThrow(/row-level security/)
+    await expect(como(ANA, `update clientes set despacho_id = $1 where id = $2`, [B, clienteA])).rejects.toThrow(/row-level security/)
+  })
+
+  it('no se puede vincular un cliente ni un expediente de otro despacho', async () => {
+    await expect(crearExpediente(ANA, clienteB)).rejects.toThrow(/foreign key/)
+    await expect(como(ANA, `insert into tareas (expediente_id, titulo, vence) values ($1, 'x', '2027-01-01')`, [expedienteB])).rejects.toThrow(/foreign key/)
+  })
+
+  it('nadie cambia su rol, borra clientes ni reescribe la cronología', async () => {
+    await expect(como(ANA, `update perfiles set rol = 'socio'`)).rejects.toThrow(/permission denied/)
+    await expect(como(ANA, 'delete from clientes')).rejects.toThrow(/permission denied/)
+    await expect(como(BLAS, `update actuaciones set texto = 'otro'`)).rejects.toThrow(/permission denied/)
+    await expect(como(ANA, `update consultas set relato = 'otro'`)).rejects.toThrow(/permission denied/)
+    await expect(como(ANA, 'select * from private.contadores')).rejects.toThrow(/permission denied/)
+  })
+
+  it('numera cada despacho por separado y sin saltos ni referencias elegidas', async () => {
+    const segundo = await crearExpediente(ANA, clienteA)
+    expect(segundo.referencia).toBe('2027/0002')
+    await expect(como(ANA, `update expedientes set referencia = '1999/9999'`)).rejects.toThrow(/permission denied/)
+    const { rows } = await como(ANA, `insert into expedientes (cliente_id, referencia, titulo, materia, fase, responsable) values ($1, '1999/9999', 'T', 'Civil', 'Estudio', 'X') returning referencia`, [clienteA])
+    expect(rows[0]!.referencia).toMatch(/\/0003$/)
+  })
+})
+
+describe('Archivos', () => {
+  const subir = (u: string | null, ruta: string) => como(u, `insert into storage.objects (bucket_id, name) values ('documentos', $1)`, [ruta])
+  it('cada despacho solo sube y ve en su carpeta', async () => {
+    await subir(BLAS, `${B}/exp/a.pdf`)
+    await expect(subir(ANA, `${B}/exp/b.pdf`)).rejects.toThrow(/row-level security/)
+    await expect(subir(ANA, 'suelto.pdf')).rejects.toThrow(/row-level security/)
+    await expect(subir(null, `${A}/exp/b.pdf`)).rejects.toThrow(/row-level security/)
+    expect((await como(ANA, 'select 1 from storage.objects')).rows).toHaveLength(0)
+  })
+})
+
+describe('Funciones', () => {
+  it('quien no tiene cuenta puede enviar una consulta, pero no leer ni usar el resto', async () => {
+    const enviar = (relato: string, respuestas: unknown = { peligro: { a: 1 } }) =>
+      como(null, `select enviar_consulta('denuncia', $1, $2, '{mensajes}', 'Eva', 'eva@example.com')`, [respuestas, relato])
+    await enviar('Me han estafado con un alquiler.')
+    await expect(enviar('corto')).rejects.toThrow(/no válida/)
+    await expect(enviar('Me han estafado con un alquiler.', [])).rejects.toThrow(/no válida/)
+    await expect(como(null, 'select cargar_datos()')).rejects.toThrow(/permission denied/)
+    await expect(como(null, `select guardar_cliente('{}')`)).rejects.toThrow(/permission denied/)
+    const q = (await cargar(ANA)).consultas.find((c) => c.nombre === 'Eva')!
+    expect(q.fecha).toBe('2027-02-08')
+    expect(typeof q.respuestas.peligro).toBe('string')
+    expect((await cargar(BLAS)).consultas.some((c) => c.nombre === 'Eva')).toBe(false)
+  })
+
+  it('aceptar una consulta crea cliente y expediente de una vez, y solo una vez', async () => {
+    const q = (await cargar(ANA)).consultas.find((c) => c.nombre === 'Eva')!
+    const cliente = { ...CLIENTES[0]!, id: crypto.randomUUID(), nif: '', nombre: 'Eva' }
+    const e = abrirExpediente({ ...CONSULTAS[0]!, id: q.id }, cliente, '2027-02-08', 'x')
+    const r = await guardarExp(ANA, e, cliente, q.id)
+    const otro = { ...cliente, id: crypto.randomUUID() }
+    await expect(guardarExp(ANA, abrirExpediente(q, otro, '2027-02-08', 'x'), otro, q.id)).rejects.toThrow(/ya se ha atendido/)
+    const d = await cargar(ANA)
+    expect(d.clientes.filter((c) => c.nombre === 'Eva')).toHaveLength(1)
+    expect(d.expedientes.find((x) => x.id === e.id)).toEqual({ ...e, ...r })
+  })
+
+  it('guarda el archivo del expediente y rechaza rutas de otro despacho', async () => {
+    const d = await cargar(ANA)
+    expect(d.despacho).toBe(A)
+    const e = d.expedientes[0]!
+    const con = (ruta: string) => anadirDocumento(e, { titulo: 'T', tipo: 'Otro', requerido: '' }, { id: crypto.randomUUID(), ruta, mime: 'application/pdf', tamano: 5 }, '2027-02-08')
+    await expect(guardarExp(ANA, con(`${B}/${e.id}/a.pdf`))).rejects.toThrow(/check constraint/)
+    const nuevo = con(`${A}/${e.id}/a.pdf`)
+    const r = await guardarExp(ANA, nuevo)
+    expect((await cargar(ANA)).expedientes.find((x) => x.id === e.id)).toEqual({ ...nuevo, ...r })
+  })
+
+  it('no pisa los cambios de otra persona ni reescribe la cronología', async () => {
+    const e = (await cargar(ANA)).expedientes.find((x) => x.tareas.length === 0 && x.actuaciones.length)!
+    const con = { ...e, tareas: [{ id: crypto.randomUUID(), titulo: 'T', vence: '2027-02-09', hecha: false }] }
+    expect((await guardarExp(ANA, con)).version).toBe(e.version + 1)
+    await expect(guardarExp(ANA, e)).rejects.toThrow(/ha cambiado/)
+    await guardarExp(ANA, { ...e, version: e.version + 1, actuaciones: [] })
+    const final = (await cargar(ANA)).expedientes.find((x) => x.id === e.id)!
+    expect(final.tareas).toEqual([])
+    expect(final.actuaciones).toEqual(e.actuaciones)
+    await expect(guardarExp(BLAS, final)).rejects.toThrow(/ha cambiado/)
+  })
+})
+
+describe('Lectura con IA', () => {
+  it('guarda texto y propuestas pendientes, sin tocar la ficha, y una sola vez', async () => {
+    const e = (await cargar(ANA)).expedientes[0]!
+    const doc = await crearLeible(ANA, e.id, A)
+    const { lectura: id, cliente } = await iniciar(ANA, doc)
+    const otra = await iniciar(ANA, doc)
+    expect(cliente).toBe(e.cliente.nombre)
+    await expect(terminar(BLAS, id, [])).rejects.toThrow(/no está abierta/)
+    await expect(terminar(ANA, id, [], [])).rejects.toThrow(/no válida/)
+    await expect(terminar(ANA, id, [{ campo: 'inventado', valor: 'x', cita: 'x' }])).rejects.toThrow(/check constraint/)
+    await terminar(ANA, id, [{ campo: 'cuantia', valor: '10.00', cita: '10,00 euros' }])
+    const d = (await cargar(ANA)).expedientes.find((x) => x.id === e.id)!
+    expect(d.ficha).toEqual(e.ficha)
+    expect(d.documentos.find((x) => x.id === doc)!.extracciones).toMatchObject([{ campo: 'cuantia', estado: 'pendiente' }])
+    expect(d.actuaciones.some((a) => a.texto === 'Documento leído con IA: Auto')).toBe(true)
+    await expect(terminar(ANA, id, [])).rejects.toThrow(/no está abierta/)
+    await expect(terminar(ANA, otra.lectura, [])).rejects.toThrow(/ya se ha leído/)
+    await expect(iniciar(ANA, doc)).rejects.toThrow(/ya se ha leído/)
+  })
+
+  it('no lee documentos de otro despacho ni sin cuenta, y limita las lecturas por hora', async () => {
+    const ajeno = await crearLeible(BLAS, expedienteB, B)
+    await expect(iniciar(ANA, ajeno)).rejects.toThrow(/no existe/)
+    await expect(iniciar(SIN_PERFIL, ajeno)).rejects.toThrow(/no existe/)
+    await expect(iniciar(null, ajeno)).rejects.toThrow(/permission denied/)
+    await expect(como(BLAS, 'delete from lecturas')).rejects.toThrow(/permission denied/)
+    for (let i = 1; i < 20; i++) await iniciar(BLAS, ajeno)
+    await expect(iniciar(BLAS, ajeno)).rejects.toThrow(/Demasiadas/)
+  })
+})
+
+describe('Instalación', () => {
+  it('exige crear antes el usuario y carga los mismos datos ficticios que usa la aplicación', async () => {
+    const vacia = await crear()
+    await expect(vacia.exec(instalar)).rejects.toThrow(/Crea primero/)
+    await vacia.exec('rollback')
+    await vacia.exec(`insert into auth.users values ('${ANA}')`)
+    await vacia.exec(instalar)
+    const previa = db
+    db = vacia
+    try {
+      const d = await cargar(ANA)
+      expect(d.usuario).toBe('Clara Montalbán')
+      const sinIds = (v: unknown) => JSON.parse(JSON.stringify(v, (k, x) => (k === 'id' ? undefined : x)))
+      const orden = (l: Expediente[]) => [...l].sort((a, b) => a.referencia.localeCompare(b.referencia))
+      expect(sinIds(d.expedientes)).toEqual(sinIds(orden(EXPEDIENTES)))
+      expect(sinIds(d.consultas)).toEqual(sinIds(CONSULTAS))
+      expect((await crearExpediente(ANA, d.clientes[0]!.id)).referencia).toBe('2027/0001')
+    } finally {
+      db = previa
+    }
+  }, 30_000)
+})
