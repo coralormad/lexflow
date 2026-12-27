@@ -10,15 +10,16 @@ export const CIFRAS = [
   { valor: 24, sufijo: ' h', nombre: 'Para la primera respuesta' },
 ]
 
+/** `asunto` es la conversación del asistente que abre cada tarjeta (ver `ASUNTOS`). */
 export const AREAS = [
-  { nombre: 'Contratos y reclamaciones', texto: 'Redactamos el acuerdo y, si la otra parte no cumple, reclamamos lo que se le debe.' },
-  { nombre: 'Derecho laboral', texto: 'Despidos, sanciones y negociación, tanto para empresas como para trabajadores.' },
-  { nombre: 'Herencias y sucesiones', texto: 'Testamentos claros y repartos que la familia pueda aceptar.' },
-  { nombre: 'Familia', texto: 'Separaciones, custodia y convenios, con prioridad para los hijos.' },
-  { nombre: 'Inmobiliario', texto: 'Compraventas, arrendamientos y conflictos con la propiedad.' },
-  { nombre: 'Sociedades', texto: 'Constitución, pactos de socios y operaciones entre empresas.' },
-  { nombre: 'Penal económico', texto: 'Defensa y prevención cuando está en juego la empresa o su reputación.' },
-  { nombre: 'Arbitraje', texto: 'Una salida reservada cuando conviene evitar los tribunales.' },
+  { nombre: 'Contratos y reclamaciones', asunto: 'impago', texto: 'Redactamos el acuerdo y, si la otra parte no cumple, reclamamos lo que se le debe.' },
+  { nombre: 'Derecho laboral', asunto: 'laboral', texto: 'Despidos, sanciones y negociación, tanto para empresas como para trabajadores.' },
+  { nombre: 'Herencias y sucesiones', asunto: 'herencia', texto: 'Testamentos claros y repartos que la familia pueda aceptar.' },
+  { nombre: 'Familia', asunto: 'familia', texto: 'Separaciones, custodia y convenios, con prioridad para los hijos.' },
+  { nombre: 'Inmobiliario', asunto: 'vivienda', texto: 'Compraventas, arrendamientos y conflictos con la propiedad.' },
+  { nombre: 'Sociedades', asunto: 'otro', texto: 'Constitución, pactos de socios y operaciones entre empresas.' },
+  { nombre: 'Penal económico', asunto: 'otro', texto: 'Defensa y prevención cuando está en juego la empresa o su reputación.' },
+  { nombre: 'Arbitraje', asunto: 'otro', texto: 'Una salida reservada cuando conviene evitar los tribunales.' },
 ]
 
 /** Cada paso se apoya en un objeto de los tribunales atenienses. */

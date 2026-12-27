@@ -18,6 +18,9 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 
 **Lo que añade**
 
+- **Buscador general.** Con **Buscar** o Ctrl + K, desde cualquier pantalla, encuentra expedientes, clientes, consultas y documentos. También busca dentro de los documentos leídos y enseña la página y el fragmento.
+- **Informe del expediente.** Situación, ficha, fechas, documentos que faltan y cronología, listo para imprimir o guardar en PDF. Las anotaciones internas quedan fuera salvo que se marquen.
+- **Agenda en el calendario.** Descarga las fechas en un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente.
 - **Ficha de llamada.** Se escribe un nombre, un teléfono o una referencia y aparece en una pantalla el asunto, lo último que pasó, los documentos que faltan y las próximas fechas. Si quien llama puede ser la parte contraria, avisa y no enseña el asunto.
 - **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
@@ -31,12 +34,13 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 1. Imagina que llama Lucía Ferrer: escribe «Ferrer» en **Llamada**. Prueba también con «Arcón», que es una parte contraria.
 2. Mira el **Radar**. Pulsa una de las cifras para filtrar.
 3. Abre **Reclamación contractual** (2026/0012) y su **Diligencia de ordenación**: cada dato lleva su cita y su página.
-4. En ese expediente, pregunta «¿qué falta?» y pulsa **Redactar**.
-5. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
-6. Crea un cliente, ábrele un expediente y sube un archivo. Búscalo después en **Documentos**.
-7. Abre otro expediente con «Talleres Norte Vega» como parte contraria: avisa del posible conflicto de intereses.
-8. En un expediente, pulsa **Nueva tarea** y búscala en la **Agenda**.
-9. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
+4. En ese expediente, pregunta «¿qué falta?», pulsa **Redactar** y abre **Informe para imprimir**.
+5. Pulsa Ctrl + K y busca «certificados bancarios»: aparece dentro de la Diligencia, con su página.
+6. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
+7. Crea un cliente, ábrele un expediente y sube un archivo. Búscalo después en **Documentos**.
+8. Abre otro expediente con «Talleres Norte Vega» como parte contraria: avisa del posible conflicto de intereses.
+9. En un expediente, pulsa **Nueva tarea** y búscala en la **Agenda**.
+10. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
 
 ## Qué es demostración
 
@@ -47,6 +51,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Lectura de documentos con IA | Programada y **desactivada**, porque la API de Claude es de pago. Solo se ha probado con respuestas imitadas |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
+| Descarga de la agenda | Una copia del momento, que no se actualiza sola. Probado el formato del archivo, no su importación en cada calendario |
 | Asistente del expediente | Reglas y búsqueda de palabras, sin IA. No entiende cualquier pregunta |
 | Plantillas | Textos de ejemplo. Debe revisarlos un abogado antes de usarlos |
 | Asistente de la web pública | Sigue un guion de preguntas, sin IA |
@@ -117,7 +122,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 110 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 118 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

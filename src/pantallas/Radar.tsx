@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { BotonAccion } from '../componentes/BotonAccion'
 import { Cabecera } from '../componentes/Cabecera'
+import { Flecha } from '../componentes/Flecha'
 import { ListaSenales } from '../componentes/ListaSenales'
 import { HOY } from '../datos/demo'
 import { fechaLarga } from '../dominio/formato'
@@ -29,7 +30,7 @@ export function Radar() {
   return (
     <>
       <Cabecera titulo={n === 0 ? 'Todo está al día' : `${NUMEROS[n] ?? n} ${n === 1 ? 'expediente necesita' : 'expedientes necesitan'} tu atención`} previo={<p className="first-letter:uppercase">{fechaLarga(HOY)}</p>}>
-        <div role="group" aria-label="Filtrar por motivo" className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:mt-16 lg:grid-cols-5">
+        <div role="group" aria-label="Filtrar por motivo" className="mt-12 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:mt-16 xl:grid-cols-5">
           {FILTROS.map(({ tipo, nombre }) => {
             const total = atencion.filter((r) => r.senales.some((s) => s.tipo === tipo)).length
             const activo = filtro === tipo
@@ -67,10 +68,10 @@ export function Radar() {
             {visibles.map(({ expediente: e, senales, prioridad, accion }) => {
               const primero = atencion[0]?.expediente.id === e.id
               return (
-                <li key={e.id} className="grid gap-x-10 gap-y-5 border-t border-marino/30 py-10 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_auto]">
+                <li key={e.id} className="entra grid gap-x-10 gap-y-5 border-t border-marino/30 py-10 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_auto]">
                   <div className="min-w-0">
                     <h2 className="text-[32px] leading-tight">
-                      <Link to={`/expedientes/${e.id}`} className="underline-offset-4 hover:underline">{e.titulo}</Link>
+                      <Link to={`/expedientes/${e.id}`} className="enlace-titulo">{e.titulo} <Flecha /></Link>
                     </h2>
                     <p className="mt-1 mb-5 text-gris wrap-anywhere">{e.referencia}, {e.cliente.nombre}</p>
                     <ListaSenales senales={senales} />

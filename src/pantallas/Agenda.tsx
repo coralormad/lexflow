@@ -3,9 +3,19 @@ import { Link } from 'react-router'
 import { useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { HOY } from '../datos/demo'
+import { crearCalendario } from '../dominio/calendario'
 import { agruparAgenda, construirAgenda, type EntradaAgenda } from '../dominio/agenda'
 import { fechaConDia, fechaLarga } from '../dominio/formato'
 import { useEstado } from '../estado'
+
+function descargar(entradas: EntradaAgenda[]) {
+  const url = URL.createObjectURL(new Blob([crearCalendario(entradas, new Date())], { type: 'text/calendar;charset=utf-8' }))
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = 'agenda-lexflow.ics'
+  enlace.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
 
 export function Agenda() {
   const { expedientes, alternarTarea } = useEstado()
@@ -43,6 +53,12 @@ export function Agenda() {
             </select>
           </div>
         </div>
+        {visibles.length > 0 && (
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button type="button" className="boton" onClick={() => descargar(visibles)}>Descargar para mi calendario ({visibles.length})</button>
+            <p className="max-w-[62ch] text-[14px] text-gris">Un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente. Es una copia de hoy: si algo cambia aquí, descárgalo otra vez.</p>
+          </div>
+        )}
         <div role="status" className="mt-6 min-h-10">
           {hecha && (
             <p className="flex flex-wrap items-center gap-x-3">

@@ -6,6 +6,8 @@ import type { Actuacion, Cliente, DocumentoRequerido, Expediente } from './tipos
 /** Anotaciones del despacho que no son una novedad del asunto. */
 const INTERNAS = /^(Ficha actualizada|Posible conflicto|Nota:|Tarea |Documento necesario|Documento de nuevo|Se ha deshecho)/
 
+export const esInterna = (a: Actuacion) => INTERNAS.test(a.texto)
+
 export interface Situacion {
   ultima: Actuacion | null
   faltan: DocumentoRequerido[]
@@ -14,7 +16,7 @@ export interface Situacion {
 
 /** Lo que se necesita saber de un asunto cuando llama el cliente. */
 export const situacion = (e: Expediente): Situacion => ({
-  ultima: e.actuaciones.find((a) => !INTERNAS.test(a.texto)) ?? null,
+  ultima: e.actuaciones.find((a) => !esInterna(a)) ?? null,
   faltan: e.requeridos.filter((r) => !r.recibido),
   fechas: construirAgenda([e]),
 })

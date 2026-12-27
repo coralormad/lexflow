@@ -18,6 +18,7 @@
   --font-serif: 'Source Serif 4 Variable', Georgia, serif;
   --radius-bloque: clamp(16px, 1.5vw, 24px);
   --ease-salida: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-recorrido: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @layer base {
@@ -53,8 +54,51 @@
   .boton-grande { min-height: 56px; padding: 0 2rem; font-size: 17px; }
   @media (hover: hover) and (pointer: fine) {
     .boton-crema:hover { background: var(--color-crema); color: var(--color-marino); }
-    .cifra-filtro:enabled:hover { border-color: var(--color-crema); }
+    .cifra-filtro:enabled:hover::before { transform: none; }
   }
+
+  /* Los motivos del Radar filtran la lista: la línea se completa al pasar y se queda al elegir. */
+  .cifra-filtro { position: relative; transform-origin: 0 50%; transition: transform 140ms var(--ease-salida); }
+  .cifra-filtro::before { content: ''; position: absolute; inset: -2px 0 auto; height: 3px; background: var(--color-crema); transform: scaleX(0); transform-origin: 0 50%; transition: transform 220ms var(--ease-salida); }
+  .cifra-filtro[aria-pressed='true']::before { transform: none; }
+  .cifra-filtro:enabled:active { transform: scale(0.98); }
+
+  /* Flechas: a la derecha, otra pantalla; hacia abajo, otra parte de esta. */
+  .flecha { display: inline-block; flex: none; width: 1em; height: 1em; vertical-align: -0.1em; transition: transform 200ms var(--ease-salida), opacity 160ms ease; }
+  .enlace-fila .flecha, .enlace-titulo .flecha { width: 0.8em; height: 0.8em; vertical-align: -0.05em; opacity: 0.45; }
+
+  /* Filas que se abren pulsando en cualquier punto. El enlace no puede llevar position ni transform: dejaría de cubrirlas. */
+  .fila { position: relative; isolation: isolate; }
+  .fila::before { content: ''; position: absolute; inset: 0 -16px; z-index: -1; border-radius: 8px; background: var(--color-papel); opacity: 0; transition: opacity 160ms ease; }
+  .enlace-fila::after { content: ''; position: absolute; inset: 0; }
+  .fila:active::before { opacity: 1; background: var(--color-crema); }
+
+  /* Subraya la sección actual; crece desde la izquierda y se retira por la derecha. */
+  .enlace-seccion { position: relative; }
+  .enlace-seccion::after { content: ''; position: absolute; inset: auto 0 2px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: 100% 50%; transition: transform 240ms var(--ease-salida); }
+  .enlace-seccion[aria-current]::after { transform: none; transform-origin: 0 50%; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .boton:hover .flecha, .fila:hover .flecha, .enlace-titulo:hover .flecha, .tarjeta-area:hover .flecha { transform: translateX(4px); opacity: 1; }
+    .boton:hover .flecha-abajo { transform: translateY(3px); }
+    .fila:hover::before { opacity: 1; }
+    .enlace-seccion:hover::after { transform: none; transform-origin: 0 50%; }
+  }
+
+  /* Índice del expediente: siempre a mano, y la sección a la que se salta se ilumina un momento. */
+  .indice { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--color-linea); }
+  .indice ul { scrollbar-width: none; }
+  html:has(.indice) { scroll-behavior: smooth; }
+  .seccion:target h2 { animation: senalar 1800ms ease 250ms backwards; }
+  @keyframes senalar { from, 40% { background-color: var(--color-marca); box-shadow: 0 0 0 6px var(--color-marca); } }
+
+  /* Entrada breve del contenido al cambiar de pantalla o de filtro. La cabecera no se mueve. */
+  #contenido > .contenedor, .entra { transition: opacity 180ms ease, transform 220ms var(--ease-salida); }
+  @starting-style { #contenido > .contenedor, .entra { opacity: 0; transform: translateY(6px); } }
+
+  .enlace-menu { display: block; padding: 9px 12px; border-radius: 8px; font-weight: 500; transition: background-color 160ms ease; }
+  .enlace-menu[aria-current='page'] { background: var(--color-crema); color: var(--color-marino); }
+  @media (hover: hover) and (pointer: fine) { .enlace-menu:not([aria-current='page']):hover { background: rgb(245 240 232 / 0.12); } }
 
   .contenedor { width: 100%; max-width: 1480px; margin-inline: auto; padding-inline: 20px; }
   @media (width >= 64rem) { .contenedor { padding-inline: 48px; } }
@@ -78,9 +122,30 @@
   html:has(.portada) { scroll-behavior: smooth; }
 
   .inicio-imagen { animation: asentar 1600ms var(--ease-salida) both; }
+  .entrada { animation: entrar 800ms var(--ease-salida) calc(150ms + var(--retardo, 0ms)) backwards; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(24px); } }
+
+  .aparece { opacity: 0; transform: translateY(20px); transition: opacity 500ms ease var(--retardo, 0ms), transform 700ms var(--ease-salida) var(--retardo, 0ms); }
+  .aparece[data-visto='true'], .aparece:focus-within { opacity: 1; transform: none; }
+
+  .tarjeta-area { position: relative; }
+  .abrir-area::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-bloque); }
+  .abrir-area:focus-visible { outline: none; }
+  .abrir-area:focus-visible::after { outline: 2px solid currentColor; outline-offset: -6px; }
+
+  /* Ligado al scroll y sin JavaScript. Donde no exista, la portada queda como estaba. */
+  .progreso { display: none; position: absolute; inset: auto 0 0; height: 2px; background: var(--color-crema); transform-origin: 0 50%; }
+  @supports (animation-timeline: scroll()) {
+    .progreso { display: block; animation: completar linear both; animation-timeline: scroll(root); }
+    .inicio-imagen { animation: asentar 1600ms var(--ease-salida) both, hundir linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 100vh; }
+    .revelar { animation: derivar linear both; animation-timeline: view(); }
+  }
+  @keyframes completar { from { transform: scaleX(0); } }
+  @keyframes hundir { to { translate: 0 8%; } }
+  @keyframes derivar { from { scale: 1.1; translate: 0 -4%; } to { scale: 1.1; translate: 0 4%; } }
   @keyframes asentar { from { transform: scale(1.06); opacity: 0.4; } }
 
-  .revelar { clip-path: inset(0 0 100% 0); transform: scale(1.06); transition: clip-path 900ms cubic-bezier(0.77, 0, 0.175, 1), transform 1300ms var(--ease-salida); }
+  .revelar { clip-path: inset(0 0 100% 0); transform: scale(1.06); transition: clip-path 900ms var(--ease-recorrido) var(--retardo, 0ms), transform 1300ms var(--ease-salida) var(--retardo, 0ms); }
   .revelar[data-visto='true'] { clip-path: inset(0); transform: none; }
 
   .menu-movil {
@@ -90,6 +155,11 @@
   }
   .menu-movil:popover-open { opacity: 1; }
   @starting-style { .menu-movil:popover-open { opacity: 0; } }
+  .escalonado > * { transition: opacity 200ms ease, transform 280ms var(--ease-salida); }
+  .escalonado > :nth-child(2) { transition-delay: 40ms; }
+  .escalonado > :nth-child(3) { transition-delay: 80ms; }
+  .escalonado > :nth-child(4) { transition-delay: 120ms; }
+  @starting-style { .menu-movil:popover-open .escalonado > * { opacity: 0; transform: translateY(12px); } }
 
   .aviso-asistente, .pastilla-asistente { position: fixed; z-index: 9; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
   .aviso-asistente {
@@ -99,8 +169,9 @@
   .pastilla-asistente {
     display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 22px 0 10px; border-radius: 28px;
     background: var(--color-marino); color: var(--color-crema); font-weight: 500; border: 1px solid rgb(245 240 232 / 0.35);
-    box-shadow: 0 10px 28px rgb(5 10 52 / 0.28); transition: transform 140ms var(--ease-salida);
+    box-shadow: 0 10px 28px rgb(5 10 52 / 0.28); transform-origin: 100% 100%; transition: opacity 180ms ease, transform 180ms var(--ease-salida);
   }
+  @starting-style { .pastilla-asistente { opacity: 0; transform: scale(0.95); } }
   .pastilla-asistente:active { transform: scale(0.97); }
   @media (width < 40rem) { .aviso-asistente { padding: 16px; } .aviso-asistente > :first-child { gap: 12px; } }
   @starting-style { .aviso-asistente { opacity: 0; transform: translateY(12px) scale(0.97); } }
@@ -114,6 +185,11 @@
   .panel-asistente::backdrop { background: rgb(5 10 52 / 0.45); }
   @starting-style { .panel-asistente[open] { opacity: 0; transform: translateY(12px) scale(0.98); } }
   @media (width < 40rem) { .panel-asistente { inset: 0; width: 100%; max-width: none; height: 100dvh; border-radius: 0; } }
+
+  /* Cada paso entra por el lado hacia el que se avanza. */
+  .avance { height: 100%; background: var(--color-marino); transform-origin: 0 50%; transition: transform 280ms var(--ease-salida); }
+  .paso { transition: opacity 180ms ease, transform 240ms var(--ease-salida); }
+  @starting-style { .paso { opacity: 0; transform: translateX(var(--desde)); } }
 
   .opcion {
     width: 100%; min-height: 52px; padding: 12px 18px; text-align: left; border: 1px solid #8a8a94; border-radius: 12px; color: var(--color-marino); font-weight: 500; font-size: 16px;
@@ -143,14 +219,28 @@
     border-radius: 16px; background: #fff; color: inherit; opacity: 0; transform: scale(0.97);
     transition: opacity 160ms ease, transform 160ms var(--ease-salida), display 160ms allow-discrete, overlay 160ms allow-discrete;
   }
+  .dialogo-buscar { margin-top: min(12dvh, 96px); max-height: min(720px, calc(100dvh - 32px)); }
+  @media (width < 40rem) { .dialogo-buscar { margin-top: 16px; } }
+  .resultado { display: block; padding: 10px 8px; }
+  .resultado:focus-visible { outline-offset: -2px; }
+  @media (hover: hover) and (pointer: fine) { .resultado:hover { background: var(--color-papel); } }
   .dialogo[open] { opacity: 1; transform: none; transition-duration: 220ms; }
   .dialogo::backdrop { background: rgb(5 10 52 / 0.5); }
   @starting-style { .dialogo[open] { opacity: 0; transform: scale(0.97); } }
 }
 
+@page { margin: 16mm; }
+@media print {
+  .informe { padding: 0; font-size: 11pt; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html:has(.portada) { scroll-behavior: auto; }
-  .inicio-imagen { animation: none; }
+  html:has(.portada), html:has(.indice) { scroll-behavior: auto; }
+  .inicio-imagen, .entrada, .revelar { animation: none; }
+  .progreso { display: none; }
   .revelar { clip-path: none; transform: none; transition: none; }
+  .aparece, .paso, .entra, #contenido > .contenedor, .escalonado > * { transform: none !important; transition: opacity 160ms ease; }
+  .flecha, .cifra-filtro { transform: none !important; }
+  .cifra-filtro::before, .enlace-seccion::after, .avance { transition: none; }
   .boton, .cita, .dialogo, .aviso-asistente, .pastilla-asistente, .panel-asistente, .opcion { transition: opacity 160ms ease; transform: none !important; }
 }

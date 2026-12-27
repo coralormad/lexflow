@@ -95,7 +95,7 @@ const REGLAS: [RegExp, (e: Expediente, hoy: string) => Respuesta][] = [
 const LARGO = 240
 
 /** Enseña el trozo donde está la palabra buscada, no siempre el principio. */
-function recortar(texto: string, palabra = '') {
+export function recortar(texto: string, palabra = '') {
   if (texto.length <= LARGO) return texto
   const desde = palabra ? Math.max(0, plegar(texto).indexOf(palabra) - 80) : 0
   return `${desde ? '…' : ''}${texto.slice(desde, desde + LARGO).trim()}${desde + LARGO < texto.length ? '…' : ''}`

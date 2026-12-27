@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { enviarConsulta, Fallo } from '../datos/servidor'
 import { ASUNTOS, asuntoDe, correoValido, resumir } from '../dominio/consulta'
 import { Lechuza } from './Lechuza'
 import { ResumenConsulta } from './ResumenConsulta'
+
+/** Materia con la que se pide abrir el asistente desde otra parte de la portada. */
+export interface Pedido { asunto: string }
 
 const VISTO = 'lexflow-asistente-visto'
 
@@ -14,9 +17,10 @@ function Peligro() {
   )
 }
 
-function Conversacion({ alCerrar }: { alCerrar: () => void }) {
+function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: () => void }) {
   const [idAsunto, setIdAsunto] = useState<string | null>(null)
   const [paso, setPaso] = useState(0)
+  const [atras, setAtras] = useState(false)
   const [respuestas, setRespuestas] = useState<Record<string, string>>({})
   const [relato, setRelato] = useState('')
   const [tiene, setTiene] = useState<string[]>([])
@@ -43,11 +47,13 @@ function Conversacion({ alCerrar }: { alCerrar: () => void }) {
 
   const ir = (siguiente: number) => {
     setError('')
+    setAtras(siguiente < paso)
     setPaso(siguiente)
   }
   const volver = () => {
     if (paso > 0) return ir(paso - 1)
     setIdAsunto(null)
+    setAtras(true)
     setError('')
   }
   const elegirAsunto = (id: string) => {
@@ -58,6 +64,11 @@ function Conversacion({ alCerrar }: { alCerrar: () => void }) {
     setIdAsunto(id)
     ir(0)
   }
+  // Si ya estaba con esa materia, continúa donde lo dejó.
+  useEffect(() => {
+    if (pedido && pedido.asunto !== idAsunto) elegirAsunto(pedido.asunto)
+    // oxlint-disable-next-line react/exhaustive-deps -- solo al pedirlo, no al cambiar de materia dentro
+  }, [pedido])
 
   const enviar = async () => {
     if (!asunto || enviando) return
@@ -97,7 +108,9 @@ function Conversacion({ alCerrar }: { alCerrar: () => void }) {
 
   return (
     <>
+      <div className="h-[3px] shrink-0 bg-linea" aria-hidden="true"><div className="avance" style={{ transform: `scaleX(${actual / (asunto ? total : 10)})` }} /></div>
       <div ref={cuerpo} className="grow overflow-y-auto overscroll-contain p-6 sm:p-8">
+        <div key={`${idAsunto}-${paso}`} className="paso" style={{ '--desde': atras ? '-16px' : '16px' } as CSSProperties}>
         <p className="text-[13px] text-gris">Paso {actual} de {asunto ? total : 'unos 10'}</p>
         <h2 ref={titulo} tabIndex={-1} className="mt-2 text-[28px] leading-tight outline-none">{cabecera[0]}</h2>
         {cabecera[1] && <p className="mt-3 text-gris">{cabecera[1]}</p>}
@@ -164,6 +177,7 @@ function Conversacion({ alCerrar }: { alCerrar: () => void }) {
           )}
           <p id="error" role="alert" className="mt-3 text-alerta">{error}</p>
         </div>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-linea px-6 py-4 sm:px-8">
@@ -177,8 +191,9 @@ function Conversacion({ alCerrar }: { alCerrar: () => void }) {
   )
 }
 
-export function Asistente() {
+export function Asistente({ pedido, alTerminar }: { pedido: Pedido | null; alTerminar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null)
+  const tarjeta = useRef<HTMLElement>(null)
   const [aviso, setAviso] = useState(false)
   const [sesion, setSesion] = useState(0)
 
@@ -187,6 +202,27 @@ export function Asistente() {
     const espera = setTimeout(() => setAviso(true), 900)
     return () => clearTimeout(espera)
   }, [])
+
+  // Al dejar atrás el inicio, el aviso se recoge en su botón para no tapar el contenido.
+  useEffect(() => {
+    const inicio = document.getElementById('inicio')
+    if (!aviso || !inicio) return
+    const observador = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting && !tarjeta.current?.contains(document.activeElement)) setAviso(false)
+      },
+      { rootMargin: '-40% 0px 0px 0px' },
+    )
+    observador.observe(inicio)
+    return () => observador.disconnect()
+  }, [aviso])
+
+  useEffect(() => {
+    if (!pedido) return
+    sessionStorage.setItem(VISTO, '1')
+    setAviso(false)
+    if (!dialogo.current?.open) dialogo.current?.showModal()
+  }, [pedido])
 
   const ocultar = () => {
     sessionStorage.setItem(VISTO, '1')
@@ -200,7 +236,7 @@ export function Asistente() {
   return (
     <>
       {aviso ? (
-        <aside aria-label="Asistente del despacho" className="aviso-asistente">
+        <aside ref={tarjeta} aria-label="Asistente del despacho" className="aviso-asistente">
           <div className="flex items-start gap-4">
             <Lechuza className="size-10 sm:size-12" />
             <div>
@@ -226,7 +262,7 @@ export function Asistente() {
           <p className="grow leading-tight"><span className="block font-serif text-[20px]">Asistente del despacho</span><span className="text-[13px] text-crema/80">Demostración</span></p>
           <button type="button" className="boton boton-crema" onClick={() => dialogo.current?.close()}>Cerrar</button>
         </div>
-        <Conversacion key={sesion} alCerrar={() => { dialogo.current?.close(); setSesion(sesion + 1) }} />
+        <Conversacion key={sesion} pedido={pedido} alCerrar={() => { dialogo.current?.close(); alTerminar(); setSesion(sesion + 1) }} />
       </dialog>
     </>
   )

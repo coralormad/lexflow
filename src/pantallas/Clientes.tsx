@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Buscador, useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector, Texto } from '../componentes/Campo'
+import { Flecha } from '../componentes/Flecha'
 import { coincide, datosDeCliente, leerCliente, type Errores, type FormularioCliente } from '../dominio/gestion'
 import type { Cliente } from '../dominio/tipos'
 import { useEstado } from '../estado'
@@ -29,12 +30,12 @@ export function Clientes() {
           {lista.map((c) => {
             const n = expedientes.filter((e) => e.cliente.id === c.id).length
             return (
-              <li key={c.id} className="grid gap-x-10 gap-y-1 border-t border-linea py-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_130px]">
+              <li key={c.id} className="fila grid gap-x-10 gap-y-1 border-t border-linea py-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_130px]">
                 <div className="min-w-0">
-                  <h2 className="text-[22px] leading-tight wrap-anywhere"><Link to={`/clientes/${c.id}`} className="underline-offset-4 hover:underline">{c.nombre}</Link></h2>
+                  <h2 className="text-[22px] leading-tight wrap-anywhere"><Link to={`/clientes/${c.id}`} className="enlace-fila">{c.nombre} <Flecha /></Link></h2>
                   <p className="mt-1 text-gris">{c.tipo === 'empresa' ? 'Empresa' : 'Particular'}{c.nif && `, ${c.nif}`}</p>
                 </div>
-                <p className="wrap-anywhere">{c.tipo === 'empresa' && c.contacto !== c.nombre && <span className="block">{c.contacto}</span>}{c.email || c.telefono || <span className="text-gris">Sin datos de contacto</span>}</p>
+                <p className="relative z-1 justify-self-start wrap-anywhere">{c.tipo === 'empresa' && c.contacto !== c.nombre && <span className="block">{c.contacto}</span>}{c.email || c.telefono || <span className="text-gris">Sin datos de contacto</span>}</p>
                 <p className="text-gris md:text-right">{n === 0 ? 'Sin expedientes' : n === 1 ? '1 expediente' : `${n} expedientes`}</p>
               </li>
             )

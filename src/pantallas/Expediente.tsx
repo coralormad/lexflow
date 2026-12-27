@@ -24,7 +24,7 @@ import { NoEncontrado } from './NoEncontrado'
 const CAMPOS: CampoFicha[] = ['cuantia', 'contrario', 'organo', 'procurador']
 
 const Seccion = ({ id, titulo, accion, children }: { id?: string; titulo: string; accion?: ReactNode; children: ReactNode }) => (
-  <section id={id} className="scroll-mt-6 border-t border-marino/30 pt-5">
+  <section id={id} className="seccion scroll-mt-20 border-t border-marino/30 pt-5">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-[24px] leading-tight">{titulo}</h2>
       {accion}
@@ -46,13 +46,33 @@ export function PantallaExpediente() {
   const cerrado = e.estado === 'cerrado'
   const senales = cerrado ? [] : calcularSenales(e, HOY)
   const accion = cerrado ? null : siguienteActuacion(e, senales)
+  const faltan = e.requeridos.filter((r) => !r.recibido).length
+  const porHacer = e.tareas.filter((t) => !t.hecha).length
+  const indice = [
+    { destino: '#documentos', nombre: 'Documentos', pendientes: 0 },
+    { destino: '#cronologia', nombre: 'Cronología', pendientes: 0 },
+    { destino: '#ficha', nombre: 'Ficha', pendientes: 0 },
+    ...(!cerrado || e.requeridos.length ? [{ destino: '#documentacion', nombre: 'Documentación necesaria', pendientes: faltan }] : []),
+    ...(!cerrado || e.tareas.length ? [{ destino: '#tareas', nombre: 'Tareas', pendientes: porHacer }] : []),
+  ]
   const yaEstaAqui = accion?.tipo === 'enlace' && accion.destino === `/expedientes/${e.id}`
 
   return (
     <>
       <Cabecera titulo={e.titulo} previo={<Link to={cerrado ? '/expedientes?estado=cerrado' : '/radar'} className="enlace text-crema">{cerrado ? 'Volver a Expedientes' : 'Volver al Radar'}</Link>}>
         <p className="mt-5 text-[17px] wrap-anywhere">{e.referencia}, <Link to={`/clientes/${e.cliente.id}`} className="enlace text-crema">{e.cliente.nombre}</Link></p>
+        <Link to={`/expedientes/${e.id}/informe`} className="boton boton-crema mt-6">Informe para imprimir</Link>
       </Cabecera>
+
+      <nav aria-label="En este expediente" className="indice">
+        <ul className="contenedor flex gap-x-7 overflow-x-auto">
+          {indice.map((s) => (
+            <li key={s.destino} className="shrink-0">
+              <a href={s.destino} className="enlace-seccion block py-3 font-medium text-marino">{s.nombre}{!cerrado && s.pendientes > 0 && <span className="font-normal text-aviso">, {s.pendientes} {s.pendientes === 1 ? 'pendiente' : 'pendientes'}</span>}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       {anotar && <Anotar key={anotar} tipo={anotar} expediente={e} alCerrar={() => setAnotar(null)} />}
       <div className="contenedor mt-10 grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,1fr)_320px]">

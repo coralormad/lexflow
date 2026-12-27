@@ -55,10 +55,10 @@ export function PantallaConsulta() {
       <Cabecera titulo={r.titulo} previo={<Link to="/consultas" className="enlace text-crema">Volver a Consultas</Link>}>
         <p className="mt-5 text-[17px] wrap-anywhere">{c.nombre}, {c.email}</p>
       </Cabecera>
-      <div className="contenedor mt-10 grid gap-x-14 gap-y-10 lg:mt-14 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="contenedor mt-10 grid gap-x-14 gap-y-10 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_320px]">
         <ResumenConsulta resumen={r} />
-        <aside className="order-first lg:order-none">
-          <div className="rounded-bloque bg-papel p-6 lg:sticky lg:top-6">
+        <aside className="order-first xl:order-none">
+          <div className="rounded-bloque bg-papel p-6 xl:sticky xl:top-6">
             <h2 className="text-[24px] leading-tight">¿Acepta el asunto?</h2>
             <p className="mt-3">Al abrir el expediente se crean la ficha, la lista de documentos y un borrador para pedirlos. No se envía nada.</p>
             <p className="mt-3 wrap-anywhere">{existia ? <>Se vinculará a la ficha de <Link to={`/clientes/${cliente.id}`} className="enlace">{cliente.nombre}</Link>, que usa el mismo correo. Comprueba que es la misma persona.</> : 'También se creará su ficha de cliente.'}</p>

@@ -4,6 +4,7 @@ import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { Buscador, useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector } from '../componentes/Campo'
+import { Flecha } from '../componentes/Flecha'
 import { EQUIPO } from '../datos/demo'
 import { anotarConflictos, buscarConflictos } from '../dominio/conflictos'
 import { fechaCorta } from '../dominio/formato'
@@ -15,9 +16,9 @@ import { NoEncontrado } from './NoEncontrado'
 export const ListaExpedientes = ({ lista }: { lista: Expediente[] }) => (
   <ul>
     {lista.map((e) => (
-      <li key={e.id} className="grid gap-x-10 gap-y-1 border-t border-linea py-5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_170px]">
+      <li key={e.id} className="fila grid gap-x-10 gap-y-1 border-t border-linea py-5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_170px]">
         <div className="min-w-0">
-          <h3 className="text-[22px] leading-tight wrap-anywhere"><Link to={`/expedientes/${e.id}`} className="underline-offset-4 hover:underline">{e.titulo}</Link></h3>
+          <h3 className="text-[22px] leading-tight wrap-anywhere"><Link to={`/expedientes/${e.id}`} className="enlace-fila">{e.titulo} <Flecha /></Link></h3>
           <p className="mt-1 text-gris wrap-anywhere">{e.referencia}, {e.cliente.nombre}</p>
         </div>
         <p>{e.materia}<span className="block text-gris">{e.fase}</span></p>
