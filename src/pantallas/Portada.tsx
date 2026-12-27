@@ -162,7 +162,10 @@ export function Portada() {
             <p className="font-serif text-[28px] leading-none">{DESPACHO.nombre}</p>
             <p className="mt-4 max-w-[52ch] text-[14px] text-crema/80">Despacho ficticio creado para mostrar LexFlow. Los nombres y las cifras son inventados y las fotografías están generadas con IA.</p>
           </div>
-          <Link to="/radar" className="boton boton-crema">Acceso del despacho</Link>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Link to="/privacidad" className="enlace py-2 text-crema">Privacidad</Link>
+            <Link to="/radar" className="boton boton-crema">Acceso del despacho</Link>
+          </div>
         </div>
       </footer>
       <Asistente />

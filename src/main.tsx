@@ -11,6 +11,7 @@ import { EditarExpediente, Expedientes } from './pantallas/Expedientes'
 import { Lectura } from './pantallas/Lectura'
 import { NoEncontrado } from './pantallas/NoEncontrado'
 import { Portada } from './pantallas/Portada'
+import { Privacidad } from './pantallas/Privacidad'
 import { Radar } from './pantallas/Radar'
 import { RequiereSesion } from './sesion'
 import './styles.css'
@@ -21,6 +22,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route index element={<Portada />} />
         <Route path="acceso" element={<Acceso />} />
+        <Route path="privacidad" element={<Privacidad />} />
         <Route element={<RequiereSesion />}>
           <Route element={<Marco />}>
             <Route path="radar" element={<Radar />} />

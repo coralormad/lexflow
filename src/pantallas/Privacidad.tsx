@@ -1,0 +1,58 @@
+import { useLayoutEffect } from 'react'
+import { Link } from 'react-router'
+import { DESPACHO } from '../datos/despacho'
+
+/** Debe describir lo que la aplicación hace de verdad: revísalo si cambia qué se guarda, dónde o quién lo ve. */
+const APARTADOS = [
+  {
+    titulo: 'Qué se guarda',
+    parrafos: ['Solo lo que usted confirma al final del asistente: el nombre, el correo, el tipo de asunto, sus respuestas, su relato y los documentos que ha marcado. Si cierra antes de enviar, no se guarda nada en el despacho.', 'Si el despacho acepta la consulta, su nombre, su correo y el resumen pasan también a una ficha de cliente y a un expediente.'],
+  },
+  {
+    titulo: 'Para qué y quién lo ve',
+    parrafos: [
+      'Para enseñar cómo recibe un despacho una consulta. La ve quien entra con la cuenta de demostración, incluidas las personas que evalúan el proyecto.',
+      'No se envían correos, no se usa para publicidad y ninguna IA lee su consulta.',
+    ],
+  },
+  {
+    titulo: 'Dónde está',
+    parrafos: ['La consulta se guarda en Supabase, en servidores de Irlanda. La web se publica con Vercel. Como cualquier proveedor de alojamiento, los dos pueden registrar datos técnicos de la visita, como la dirección IP.'],
+  },
+  {
+    titulo: 'Cuánto tiempo',
+    parrafos: ['Las consultas no se borran solas: las elimina a mano quien gestiona la demostración. Si ha enviado un dato real por error, pida que lo borren a la persona que le facilitó este enlace.'],
+  },
+  {
+    titulo: 'En su navegador',
+    parrafos: ['No hay cookies de publicidad ni de medición. Se recuerda si ya ha visto el aviso del asistente, hasta que cierra la pestaña. Quien entra con la cuenta del despacho también guarda su sesión, hasta que pulsa Salir.'],
+  },
+]
+
+export function Privacidad() {
+  useLayoutEffect(() => {
+    const anterior = document.title
+    document.title = `Privacidad, ${DESPACHO.nombre}`
+    window.scrollTo(0, 0)
+    return () => { document.title = anterior }
+  }, [])
+
+  return (
+    <div className="marco min-h-dvh bg-papel py-3">
+      <main className="mx-auto w-full max-w-[680px] px-2 py-12 lg:py-20">
+        <Link to="/" className="enlace py-1">Volver a la web</Link>
+        <h1 className="mt-8 text-[clamp(38px,4vw,54px)] leading-[1.1] tracking-[-0.02em]">Privacidad</h1>
+        <p className="mt-6 rounded-bloque bg-crema p-6 text-[17px] leading-relaxed text-marino">
+          {DESPACHO.nombre} no existe. Esta web es una demostración: use un nombre y un correo inventados y no cuente un caso real.
+        </p>
+        {APARTADOS.map((a) => (
+          <section key={a.titulo} className="mt-10">
+            <h2 className="text-[26px] leading-tight">{a.titulo}</h2>
+            {a.parrafos.map((p) => <p key={p} className="mt-3 text-[17px] leading-relaxed">{p}</p>)}
+          </section>
+        ))}
+        <p className="mt-12 border-t border-marino/30 pt-5 text-gris">Esta página explica la demostración. No sirve como política de privacidad de un despacho real.</p>
+      </main>
+    </div>
+  )
+}

@@ -152,6 +152,8 @@ function Conversacion({ alCerrar }: { alCerrar: () => void }) {
                 <input id="acepta" type="checkbox" className="mt-1 size-5 shrink-0 accent-marino" checked={acepta} aria-describedby="error" onChange={(e) => setAcepta(e.target.checked)} />
                 <span>Acepto que se guarden mis respuestas para estudiar esta consulta. Los datos que he escrito son inventados.</span>
               </label>
+              {/* En otra pestaña: aquí se perdería lo escrito. */}
+              <a href="/privacidad" target="_blank" rel="noopener" className="enlace mt-2 ml-9 inline-block py-1">Qué se guarda y quién lo ve (se abre en otra pestaña)</a>
             </form>
           )}
 

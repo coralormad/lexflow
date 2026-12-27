@@ -68,6 +68,7 @@ supabase/tests        Pruebas de permisos entre dos despachos
 - Cada despacho solo ve lo suyo. Lo impone la base de datos (RLS), no la pantalla.
 - Los archivos están en un almacén privado y se abren con un enlace que caduca en un minuto.
 - Sin cuenta solo se puede enviar una consulta, con límites de tamaño y de cantidad.
+- La consulta pública enlaza a una página que explica qué se guarda, dónde y quién lo ve.
 - Las claves secretas viven en el servidor. La de Supabase que usa el navegador está pensada para ser pública.
 - Las instrucciones de la IA le indican que trate los documentos como datos y no siga órdenes escritas en ellos.
 
@@ -86,7 +87,6 @@ supabase/tests        Pruebas de permisos entre dos despachos
 3. Alta de usuarios y responsables desde la aplicación. Hoy la lista de responsables es fija.
 4. Páginas en las listas. Con 1.000 fichas cargan en menos de un segundo, pero son muy largas.
 5. Leer documentos escaneados y archivos de Word.
-6. Una página de privacidad enlazada desde la consulta pública.
 
 ## Instalación
 
@@ -113,6 +113,8 @@ npm run dev
 ### Publicarla
 
 La configuración para [Vercel](https://vercel.com) está en `vercel.json`: direcciones internas y cabeceras de seguridad. Al importar el repositorio, añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` como variables de entorno. También valen las que crea la conexión automática de Supabase (`VITE_PUBLIC_SUPABASE_…`). Si falta alguna, la publicación se detiene y lo dice.
+
+Cómo actualizarla, volver a una versión anterior, copiar los datos y recuperarlos: [`docs/MANTENIMIENTO.md`](docs/MANTENIMIENTO.md).
 
 <details>
 <summary>Activar la lectura con IA (de pago)</summary>
