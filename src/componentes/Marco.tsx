@@ -4,7 +4,7 @@ import { DESPACHO } from '../datos/despacho'
 import { useEstado } from '../estado'
 import { salir } from '../sesion'
 
-const SECCIONES = [['/radar', 'Radar'], ['/consultas', 'Consultas'], ['/expedientes', 'Expedientes'], ['/clientes', 'Clientes'], ['/documentos', 'Documentos']] as const
+const SECCIONES = [['/radar', 'Radar'], ['/agenda', 'Agenda'], ['/consultas', 'Consultas'], ['/expedientes', 'Expedientes'], ['/clientes', 'Clientes'], ['/documentos', 'Documentos']] as const
 
 export function Marco() {
   const { pathname } = useLocation()
@@ -45,7 +45,7 @@ export function Marco() {
       </main>
       <footer className="contenedor mt-20 w-full">
         <p className="border-t border-linea py-6 text-[13px] text-gris">
-          Prototipo de {DESPACHO.nombre}, un despacho ficticio. Fecha simulada: 8 de febrero de 2027. No introduzcas datos de personas reales. La agenda llegará en la próxima fase.
+          Prototipo de {DESPACHO.nombre}, un despacho ficticio. Fecha simulada: 8 de febrero de 2027. No introduzcas datos de personas reales.
         </p>
       </footer>
     </div>

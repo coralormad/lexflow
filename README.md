@@ -12,13 +12,15 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 
 - **Acceso** con usuario y contraseña.
 - **Clientes:** crear, editar y buscar por nombre, NIF, correo o teléfono.
-- **Expedientes** vinculados a cada cliente, con ficha, tareas, documentación necesaria y cronología.
+- **Expedientes** vinculados a cada cliente, con ficha, tareas, documentación necesaria y cronología. Se anotan a mano llamadas, reuniones y otras novedades.
+- **Agenda:** vencimientos y tareas de todos los expedientes abiertos, por fecha y por responsable.
 - **Documentos:** subir archivos a un expediente, encontrarlos y abrirlos (PDF, Word, Excel, imagen o texto, hasta 20 MB).
 
 **Lo que añade**
 
 - **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
+- **Conflicto de intereses.** Al abrir un expediente comprueba sola si la parte contraria es cliente del despacho, o si el cliente fue parte contraria en otro asunto, aunque el nombre esté escrito de otra forma. El abogado decide y queda anotado.
 - **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente.
 
 ### Un recorrido de tres minutos
@@ -27,17 +29,19 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 2. Abre **Reclamación contractual** (2026/0012) y su **Diligencia de ordenación**: cada dato lleva su cita y su página.
 3. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
 4. Crea un cliente, ábrele un expediente y sube un archivo. Búscalo después en **Documentos**.
-5. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
+5. Abre otro expediente con «Talleres Norte Vega» como parte contraria: avisa del posible conflicto de intereses.
+6. En un expediente, pulsa **Nueva tarea** y búscala en la **Agenda**.
+7. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
 
 ## Qué es demostración
 
 | Parte | Estado |
 |---|---|
 | Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
-| Radar y comprobación de citas | Reales: reglas en el código, sin IA |
+| Radar, Agenda, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Programada y **desactivada**, porque la API de Claude es de pago. Solo se ha probado con respuestas imitadas |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
-| Borrador para pedir documentación | Texto de ejemplo. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
+| Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
 | Asistente de la web pública | Sigue un guion de preguntas, sin IA |
 | Fecha | Simulada: 8 de febrero de 2027, para que los avisos no cambien de un día a otro |
 
@@ -59,6 +63,7 @@ supabase/tests        Pruebas de permisos entre dos despachos
 
 - **La IA propone y el abogado decide.** El texto del documento lo extrae el código, no la IA. Un dato solo se puede aprobar directamente si su cita existe en el documento y contiene ese dato.
 - **Lo que se resuelve con reglas no se delega en la IA.** El Radar siempre da el mismo resultado y se puede explicar.
+- **El conflicto de intereses avisa, no bloquea.** Compara nombres, no NIF: puede haber coincidencias falsas y casos que no detecte.
 - **No calcula plazos procesales.** Un error ahí tiene consecuencias graves: la fecha la escribe el abogado.
 - **Clientes y expedientes no se borran.** Los expedientes se cierran, y la cronología no se puede reescribir.
 - **Dos personas no se pisan el trabajo.** Si alguien cambió el expediente antes, se avisa y se muestra la última versión.
@@ -83,7 +88,7 @@ supabase/tests        Pruebas de permisos entre dos despachos
 ## Qué mejoraría
 
 1. Activar la lectura con IA y medir sus aciertos con documentos variados.
-2. Una agenda con vencimientos y tareas, y poder crear tareas a mano.
+2. Citas y vistas con hora en la Agenda, y un responsable para cada tarea. Hoy es el del expediente.
 3. Alta de usuarios y responsables desde la aplicación. Hoy la lista de responsables es fija.
 4. Páginas en las listas. Con 1.000 fichas cargan en menos de un segundo, pero son muy largas.
 5. Leer documentos escaneados y archivos de Word.
@@ -105,7 +110,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 85 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 98 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

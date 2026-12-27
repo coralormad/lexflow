@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { Anotar } from '../componentes/Anotar'
+import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { AbrirArchivo } from '../componentes/AbrirArchivo'
 import { BotonAccion } from '../componentes/BotonAccion'
 import { Cabecera } from '../componentes/Cabecera'
@@ -9,8 +11,10 @@ import { SubirDocumento } from '../componentes/SubirDocumento'
 import { HOY } from '../datos/demo'
 import { LECTURA_ACTIVA } from '../datos/servidor'
 import { mostrarTamano, sePuedeLeer } from '../dominio/archivos'
+import { anotarConflictos, conflictosSinRevisar } from '../dominio/conflictos'
 import { ETIQUETAS, fechaCorta, mostrarValor } from '../dominio/formato'
 import { calcularSenales, siguienteActuacion } from '../dominio/radar'
+import type { Novedad } from '../dominio/novedades'
 import type { CampoFicha } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { NoEncontrado } from './NoEncontrado'
@@ -29,10 +33,12 @@ const Seccion = ({ titulo, accion, children }: { titulo: string; accion?: ReactN
 
 export function PantallaExpediente() {
   const { id } = useParams()
-  const { expedientes, alternarTarea } = useEstado()
+  const { clientes, expedientes, anadir, alternarRequerido, alternarTarea } = useEstado()
   const [subir, setSubir] = useState(false)
+  const [anotar, setAnotar] = useState<Novedad['tipo'] | null>(null)
   const e = expedientes.find((x) => x.id === id)
   if (!e) return <NoEncontrado />
+  const conflictos = e.estado === 'abierto' ? conflictosSinRevisar(e, clientes, expedientes) : []
 
   const cerrado = e.estado === 'cerrado'
   const senales = cerrado ? [] : calcularSenales(e, HOY)
@@ -45,8 +51,14 @@ export function PantallaExpediente() {
         <p className="mt-5 text-[17px] wrap-anywhere">{e.referencia}, <Link to={`/clientes/${e.cliente.id}`} className="enlace text-crema">{e.cliente.nombre}</Link></p>
       </Cabecera>
 
+      {anotar && <Anotar key={anotar} tipo={anotar} expediente={e} alCerrar={() => setAnotar(null)} />}
       <div className="contenedor mt-10 grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-12">
+          {conflictos.length > 0 && (
+            <AvisoConflicto conflictos={conflictos}>
+              <button type="button" className="boton mt-3" onClick={() => void anadir(e.id, { tipo: 'actuacion', clase: 'Nota', texto: anotarConflictos(conflictos), fecha: HOY })}>Lo he comprobado</button>
+            </AvisoConflicto>
+          )}
           <section className="bg-papel p-6 sm:p-8">
             <h2 className="mb-5 text-[28px] leading-tight">{cerrado ? 'Expediente cerrado' : senales.length ? 'Qué frena este expediente' : 'Este expediente está al día'}</h2>
             {senales.length ? <ListaSenales senales={senales} /> : <p>{cerrado ? 'Ya no aparece en el Radar. Puedes reabrirlo desde Editar.' : 'No hay vencimientos cercanos, tareas atrasadas ni documentos pendientes.'}</p>}
@@ -91,12 +103,12 @@ export function PantallaExpediente() {
             )}
           </Seccion>
 
-          <Seccion titulo="Cronología">
+          <Seccion titulo="Cronología" accion={<button type="button" className="boton" onClick={() => setAnotar('actuacion')}>Anotar</button>}>
             <ol>
               {e.actuaciones.map((a) => (
                 <li key={a.id} className="grid gap-x-6 border-b border-linea py-3 sm:grid-cols-[120px_1fr]">
                   <time dateTime={a.fecha} className="text-gris">{fechaCorta(a.fecha)}</time>
-                  <span className="min-w-0 wrap-anywhere">{a.texto}</span>
+                  <span className="min-w-0 whitespace-pre-line wrap-anywhere">{a.texto}</span>
                 </li>
               ))}
             </ol>
@@ -126,22 +138,29 @@ export function PantallaExpediente() {
               </div>
             </dl>
           </Seccion>
-          {e.requeridos.length > 0 && (
-            <Seccion titulo="Documentación necesaria">
+          {(!cerrado || e.requeridos.length > 0) && (
+            <Seccion titulo="Documentación necesaria" accion={!cerrado && <button type="button" className="boton" onClick={() => setAnotar('documento')}>Añadir<span className="sr-only"> documento necesario</span></button>}>
+              {e.requeridos.length === 0 && <p className="text-gris">No falta ningún documento.</p>}
               <ul>
                 {e.requeridos.map((r) => (
-                  <li key={r.id} className="border-b border-linea py-2.5">
+                  <li key={r.id} className="border-b border-linea py-3">
                     {r.nombre}
                     <span className={`block text-[14px] ${r.recibido ? 'text-ok' : 'text-aviso'}`}>
                       {r.recibido ? 'Recibido' : r.solicitadoEl ? `Solicitado el ${fechaCorta(r.solicitadoEl)}` : 'Sin solicitar'}
                     </span>
+                    {!cerrado && (
+                      <button type="button" className={`boton mt-2 ${r.recibido ? 'boton-discreto -ml-2.5' : ''}`} aria-label={`${r.recibido ? 'Volver a pendiente' : 'Marcar como recibido'}: ${r.nombre}`} onClick={() => alternarRequerido(e.id, r.id)}>
+                        {r.recibido ? 'Volver a pendiente' : 'Marcar como recibido'}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
             </Seccion>
           )}
-          {e.tareas.length > 0 && (
-            <Seccion titulo="Tareas">
+          {(!cerrado || e.tareas.length > 0) && (
+            <Seccion titulo="Tareas" accion={!cerrado && <button type="button" className="boton" onClick={() => setAnotar('tarea')}>Nueva tarea</button>}>
+              {e.tareas.length === 0 && <p className="text-gris">No hay tareas.</p>}
               <ul>
                 {e.tareas.map((t) => (
                   <li key={t.id} className="border-b border-linea py-3">

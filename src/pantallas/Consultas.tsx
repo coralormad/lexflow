@@ -1,8 +1,10 @@
 import { Link, useNavigate, useParams } from 'react-router'
+import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { Cabecera } from '../componentes/Cabecera'
 import { ResumenConsulta } from '../componentes/ResumenConsulta'
 import { fechaCorta } from '../dominio/formato'
 import { resumir } from '../dominio/consulta'
+import { anotarConflictos, buscarConflictos } from '../dominio/conflictos'
 import { clienteDeConsulta } from '../dominio/gestion'
 import { useEstado } from '../estado'
 import { NoEncontrado } from './NoEncontrado'
@@ -40,12 +42,13 @@ export function Consultas() {
 
 export function PantallaConsulta() {
   const { id } = useParams()
-  const { clientes, consultas, abrirConsulta, descartarConsulta } = useEstado()
+  const { clientes, consultas, expedientes, abrirConsulta, descartarConsulta } = useEstado()
   const navegar = useNavigate()
   const c = consultas.find((x) => x.id === id)
   if (!c) return <NoEncontrado />
   const r = resumir(c)
   const { cliente, existia } = clienteDeConsulta(c, clientes)
+  const conflictos = buscarConflictos(cliente, '', clientes, expedientes)
 
   return (
     <>
@@ -59,7 +62,8 @@ export function PantallaConsulta() {
             <h2 className="text-[24px] leading-tight">¿Acepta el asunto?</h2>
             <p className="mt-3">Al abrir el expediente se crean la ficha, la lista de documentos y un borrador para pedirlos. No se envía nada.</p>
             <p className="mt-3 wrap-anywhere">{existia ? <>Se vinculará a la ficha de <Link to={`/clientes/${cliente.id}`} className="enlace">{cliente.nombre}</Link>, que usa el mismo correo. Comprueba que es la misma persona.</> : 'También se creará su ficha de cliente.'}</p>
-            <button type="button" className="boton boton-lleno mt-5 w-full" onClick={async () => { const nuevo = await abrirConsulta(c.id); if (nuevo) navegar(`/expedientes/${nuevo}`) }}>Abrir expediente</button>
+            {conflictos.length > 0 && <div className="-mx-2 mt-4"><AvisoConflicto conflictos={conflictos} /></div>}
+            <button type="button" className="boton boton-lleno mt-5 w-full" onClick={async () => { const nuevo = await abrirConsulta(c.id, conflictos.length ? anotarConflictos(conflictos) : undefined); if (nuevo) navegar(`/expedientes/${nuevo}`) }}>Abrir expediente</button>
             <button type="button" className="boton mt-2 w-full" onClick={async () => { if (await descartarConsulta(c.id)) navegar('/consultas') }}>Archivar sin abrir</button>
             <p className="mt-4 text-[13px] text-gris">Resumen ordenado con las respuestas del cliente. Nadie ha comprobado todavía los hechos.</p>
           </div>

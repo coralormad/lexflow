@@ -8,7 +8,7 @@ export const FASES = ['Estudio', 'Negociación', 'Redacción', 'Conciliación', 
 export type Errores<T> = Partial<Record<keyof T, string>>
 export type Resultado<T, F> = { valor: T; errores?: undefined } | { valor?: undefined; errores: Errores<F> }
 
-const plegar = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+export const plegar = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
 /** Encuentra cada palabra en cualquier dato, sin distinguir tildes ni mayúsculas. */
 export function coincide(busqueda: string, datos: string[]) {

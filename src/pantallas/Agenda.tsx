@@ -1,0 +1,80 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { useBusqueda } from '../componentes/Buscador'
+import { Cabecera } from '../componentes/Cabecera'
+import { HOY } from '../datos/demo'
+import { agruparAgenda, construirAgenda, type EntradaAgenda } from '../dominio/agenda'
+import { fechaConDia, fechaLarga } from '../dominio/formato'
+import { useEstado } from '../estado'
+
+export function Agenda() {
+  const { expedientes, alternarTarea } = useEstado()
+  const { parametros, cambiar } = useBusqueda()
+  const [ultima, setUltima] = useState<EntradaAgenda | null>(null)
+  const ver = parametros.get('ver') ?? ''
+  const responsable = parametros.get('responsable') ?? ''
+  const todo = construirAgenda(expedientes)
+  const responsables = [...new Set([...todo.map((x) => x.expediente.responsable), ...(responsable ? [responsable] : [])])].sort((a, b) => a.localeCompare(b, 'es'))
+  const visibles = todo.filter((x) => (!ver || x.tipo === ver) && (!responsable || x.expediente.responsable === responsable))
+  const grupos = agruparAgenda(visibles, HOY)
+  // Solo se anuncia cuando ya está guardada.
+  const hecha = ultima && expedientes.find((e) => e.id === ultima.expediente.id)?.tareas.some((t) => t.id === ultima.id && t.hecha)
+
+  return (
+    <>
+      <Cabecera titulo="Agenda" previo={<p className="first-letter:uppercase">{fechaLarga(HOY)}</p>}>
+        <p className="mt-5 text-[17px]">Vencimientos y tareas de los expedientes abiertos</p>
+      </Cabecera>
+      <div className="contenedor mt-10">
+        <div className="flex flex-wrap gap-4">
+          <div>
+            <label htmlFor="ver" className="mb-1.5 block font-medium text-marino">Ver</label>
+            <select id="ver" className="campo" value={ver} onChange={(ev) => cambiar('ver', ev.target.value)}>
+              <option value="">Todo</option>
+              <option value="vencimiento">Vencimientos</option>
+              <option value="tarea">Tareas</option>
+            </select>
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="responsable" className="mb-1.5 block font-medium text-marino">Responsable</label>
+            <select id="responsable" className="campo" value={responsable} onChange={(ev) => cambiar('responsable', ev.target.value)}>
+              <option value="">Todo el equipo</option>
+              {responsables.map((r) => <option key={r}>{r}</option>)}
+            </select>
+          </div>
+        </div>
+        <div role="status" className="mt-6 min-h-10">
+          {hecha && (
+            <p className="flex flex-wrap items-center gap-x-3">
+              <span className="text-ok">Tarea hecha: {ultima.texto}</span>
+              <button type="button" className="boton boton-discreto" onClick={() => { alternarTarea(ultima.expediente.id, ultima.id); setUltima(null) }}>Deshacer</button>
+            </p>
+          )}
+          {visibles.length === 0 && <p>{todo.length ? 'No hay nada con estos filtros.' : 'No hay vencimientos ni tareas pendientes.'}</p>}
+        </div>
+        <div className="mt-2 space-y-12">
+          {grupos.map((g) => (
+            <section key={g.nombre} className="border-t border-marino/30 pt-5">
+              <h2 className={`text-[24px] leading-tight ${g.nombre === 'Atrasado' ? 'text-alerta' : ''}`}>{g.nombre}</h2>
+              <ul className="mt-3">
+                {g.entradas.map((x) => (
+                  <li key={x.tipo + x.id} className="grid items-start gap-x-8 gap-y-2 border-b border-linea py-4 md:grid-cols-[150px_minmax(0,1fr)_170px_150px]">
+                    <p><time dateTime={x.fecha}>{fechaConDia(x.fecha)}</time><span className="block text-[14px] text-gris">{x.tipo === 'tarea' ? 'Tarea' : 'Vencimiento'}</span></p>
+                    <div className="min-w-0 wrap-anywhere">
+                      <p className="font-medium text-marino">{x.texto}</p>
+                      <p className="text-gris"><Link to={`/expedientes/${x.expediente.id}`} className="enlace">{x.expediente.titulo}</Link>, {x.expediente.referencia}, {x.expediente.cliente.nombre}</p>
+                    </div>
+                    <p className="text-gris">{x.expediente.responsable}</p>
+                    {x.tipo === 'tarea' && (
+                      <button type="button" className="boton justify-self-start md:justify-self-end" aria-label={`Marcar como hecha: ${x.texto}`} onClick={() => { setUltima(x); alternarTarea(x.expediente.id, x.id) }}>Marcar hecha</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+}

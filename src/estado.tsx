@@ -5,19 +5,22 @@ import { anadirDocumento, leerArchivo, type NuevoDocumento } from './dominio/arc
 import { abrirExpediente } from './dominio/consulta'
 import { ETIQUETAS, mostrarValor } from './dominio/formato'
 import { actuacion, alternarTarea, clienteDeConsulta, editarExpediente, nuevoExpediente, type DatosExpediente } from './dominio/gestion'
+import { alternarRequerido, anadirNovedad, type Novedad } from './dominio/novedades'
 import type { Cliente, Expediente } from './dominio/tipos'
 
 /** Los guardados devuelven falso (o nulo) si no se han podido hacer; el motivo queda en `aviso`. */
 interface Estado extends servidor.Datos {
   aviso: string
   guardarCliente: (cliente: Cliente) => Promise<boolean>
-  crearExpediente: (datos: DatosExpediente) => Promise<string | null>
-  guardarExpediente: (id: string, datos: DatosExpediente) => Promise<boolean>
+  /** La nota, si la hay, queda en la cronología junto al cambio. */
+  crearExpediente: (datos: DatosExpediente, nota?: string) => Promise<string | null>
+  guardarExpediente: (id: string, datos: DatosExpediente, nota?: string) => Promise<boolean>
+  anadir: (expediente: string, novedad: Novedad) => Promise<boolean>
   subirDocumento: (expediente: string, archivo: File, datos: NuevoDocumento) => Promise<boolean>
   /** Tarda: mientras tanto se puede seguir trabajando. */
   leerDocumento: (documento: string) => Promise<boolean>
   /** Crea el expediente y devuelve su id. */
-  abrirConsulta: (id: string) => Promise<string | null>
+  abrirConsulta: (id: string, nota?: string) => Promise<string | null>
   descartarConsulta: (id: string) => Promise<boolean>
   ultimaRevision: string | null
   aprobar: (expediente: string, documento: string, extraccion: string, valor?: string) => void
@@ -26,7 +29,10 @@ interface Estado extends servidor.Datos {
   aprobarBorrador: (expediente: string, texto: string) => void
   marcarEnviado: (expediente: string) => void
   alternarTarea: (expediente: string, tarea: string) => void
+  alternarRequerido: (expediente: string, requerido: string) => void
 }
+
+const conNota = (e: Expediente, nota?: string): Expediente => (nota ? { ...e, actuaciones: [actuacion(HOY, nota), ...e.actuaciones] } : e)
 
 const Contexto = createContext<Estado | null>(null)
 
@@ -141,12 +147,13 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         if (hecho) setPrevio(null)
         return hecho
       },
-      crearExpediente: async (d) => {
-        const nuevo = nuevoExpediente(d, HOY)
+      crearExpediente: async (d, nota) => {
+        const nuevo = conNota(nuevoExpediente(d, HOY), nota)
         const hecho = await operar(async () => ({ ...datos, expedientes: [...expedientes, { ...nuevo, ...(await servidor.guardarExpediente(nuevo)) }] }))
         return hecho ? nuevo.id : null
       },
-      guardarExpediente: (id, d) => modificar(id, (e) => editarExpediente(e, d, HOY)),
+      guardarExpediente: (id, d, nota) => modificar(id, (e) => conNota(editarExpediente(e, d, HOY), nota)),
+      anadir: (id, novedad) => modificar(id, (e) => anadirNovedad(e, novedad, HOY)),
       subirDocumento: (id, archivo, d) =>
         modificar(id, async (e) => {
           const leido = leerArchivo(archivo)
@@ -175,11 +182,11 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         if (motivo) setAviso(AVISOS_LECTURA[motivo]!)
         return cargado
       },
-      abrirConsulta: async (id) => {
+      abrirConsulta: async (id, nota) => {
         const c = consultas.find((x) => x.id === id)
         if (!c) return null
         const { cliente, existia } = clienteDeConsulta(c, clientes)
-        const nuevo = abrirExpediente(c, cliente, HOY, datos.usuario ?? '')
+        const nuevo = conNota(abrirExpediente(c, cliente, HOY, datos.usuario ?? ''), nota)
         const hecho = await operar(async () => ({
           ...datos,
           expedientes: [...expedientes, { ...nuevo, ...(await servidor.guardarExpediente(nuevo, existia ? null : cliente, id)) }],
@@ -207,6 +214,7 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         }))
       },
       alternarTarea: (id, tarea) => void modificar(id, (e) => alternarTarea(e, tarea, HOY)),
+      alternarRequerido: (id, requerido) => void modificar(id, (e) => alternarRequerido(e, requerido, HOY)),
       aprobarBorrador: (id, texto) => void modificar(id, (e) => (e.borrador ? { ...e, borrador: { ...e.borrador, texto, aprobado: true } } : e)),
       marcarEnviado: (id) =>
         void modificar(id, (e) => ({

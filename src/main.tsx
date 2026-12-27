@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { Marco } from './componentes/Marco'
+import { Agenda } from './pantallas/Agenda'
 import { Acceso } from './pantallas/Acceso'
 import { Clientes, EditarCliente, PantallaCliente } from './pantallas/Clientes'
 import { Consultas, PantallaConsulta } from './pantallas/Consultas'
@@ -26,6 +27,7 @@ createRoot(document.getElementById('root')!).render(
         <Route element={<RequiereSesion />}>
           <Route element={<Marco />}>
             <Route path="radar" element={<Radar />} />
+            <Route path="agenda" element={<Agenda />} />
             <Route path="consultas" element={<Consultas />} />
             <Route path="consultas/:id" element={<PantallaConsulta />} />
             <Route path="clientes" element={<Clientes />} />

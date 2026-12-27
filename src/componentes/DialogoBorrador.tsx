@@ -51,7 +51,7 @@ export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expedien
           Mensaje
         </label>
         <textarea id="mensaje" className="campo mt-2 resize-y leading-relaxed" rows={11} maxLength={8000} value={texto} readOnly={aprobado} onChange={(e) => setTexto(e.target.value)} />
-        <p className="mt-2 text-[13px] text-gris">Texto de ejemplo. En la versión final lo redactará la IA a partir del expediente.</p>
+        <p className="mt-2 text-[13px] text-gris">Texto preparado sin IA para esta demostración. Revísalo antes de aprobarlo.</p>
         <p role="status" className="mt-2 min-h-6 text-[14px] text-ok">{aviso}</p>
         {fallo && <p role="alert" className="text-alerta">{fallo}</p>}
         <div className="mt-2 flex flex-wrap justify-end gap-2">

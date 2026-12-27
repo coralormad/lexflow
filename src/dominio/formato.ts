@@ -14,6 +14,9 @@ export const fechaCorta = (iso: string) =>
 export const fechaLarga = (iso: string) =>
   aFecha(iso).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 
+export const fechaConDia = (iso: string) =>
+  aFecha(iso).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
 export const diasEntre = (desde: string, hasta: string) =>
   Math.round((aFecha(hasta).getTime() - aFecha(desde).getTime()) / 86_400_000)
 
