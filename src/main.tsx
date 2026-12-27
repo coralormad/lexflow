@@ -10,6 +10,7 @@ import { Documentos } from './pantallas/Documentos'
 import { PantallaExpediente } from './pantallas/Expediente'
 import { EditarExpediente, Expedientes } from './pantallas/Expedientes'
 import { Lectura } from './pantallas/Lectura'
+import { Llamada } from './pantallas/Llamada'
 import { NoEncontrado } from './pantallas/NoEncontrado'
 import { Portada } from './pantallas/Portada'
 import { Privacidad } from './pantallas/Privacidad'
@@ -27,6 +28,7 @@ createRoot(document.getElementById('root')!).render(
         <Route element={<RequiereSesion />}>
           <Route element={<Marco />}>
             <Route path="radar" element={<Radar />} />
+            <Route path="llamada" element={<Llamada />} />
             <Route path="agenda" element={<Agenda />} />
             <Route path="consultas" element={<Consultas />} />
             <Route path="consultas/:id" element={<PantallaConsulta />} />

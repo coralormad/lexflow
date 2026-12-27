@@ -17,6 +17,10 @@ export const fechaLarga = (iso: string) =>
 export const fechaConDia = (iso: string) =>
   aFecha(iso).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
+/** Para textos que se envían o se presentan: «8 de febrero de 2027». */
+export const fechaEscrita = (iso: string) =>
+  aFecha(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+
 export const diasEntre = (desde: string, hasta: string) =>
   Math.round((aFecha(hasta).getTime() - aFecha(desde).getTime()) / 86_400_000)
 

@@ -18,30 +18,37 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 
 **Lo que añade**
 
+- **Ficha de llamada.** Se escribe un nombre, un teléfono o una referencia y aparece en una pantalla el asunto, lo último que pasó, los documentos que faltan y las próximas fechas. Si quien llama puede ser la parte contraria, avisa y no enseña el asunto.
 - **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
+- **Asistente del expediente.** Responde a «¿qué falta?», «¿qué vence?» o «¿cuándo se presentó la demanda?» con lo que hay en el expediente y enlaza al dato. Si no lo encuentra, lo dice.
+- **Plantillas.** Correos y escritos rellenos con la ficha. Lo que falta queda marcado como [COMPLETAR], y avisa si un documento contradice la ficha. El borrador se guarda en el expediente.
 - **Conflicto de intereses.** Al abrir un expediente comprueba sola si la parte contraria es cliente del despacho, o si el cliente fue parte contraria en otro asunto, aunque el nombre esté escrito de otra forma. El abogado decide y queda anotado.
 - **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente.
 
-### Un recorrido de tres minutos
+### Un recorrido de cinco minutos
 
-1. Entra y mira el **Radar**. Pulsa una de las cifras para filtrar.
-2. Abre **Reclamación contractual** (2026/0012) y su **Diligencia de ordenación**: cada dato lleva su cita y su página.
-3. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
-4. Crea un cliente, ábrele un expediente y sube un archivo. Búscalo después en **Documentos**.
-5. Abre otro expediente con «Talleres Norte Vega» como parte contraria: avisa del posible conflicto de intereses.
-6. En un expediente, pulsa **Nueva tarea** y búscala en la **Agenda**.
-7. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
+1. Imagina que llama Lucía Ferrer: escribe «Ferrer» en **Llamada**. Prueba también con «Arcón», que es una parte contraria.
+2. Mira el **Radar**. Pulsa una de las cifras para filtrar.
+3. Abre **Reclamación contractual** (2026/0012) y su **Diligencia de ordenación**: cada dato lleva su cita y su página.
+4. En ese expediente, pregunta «¿qué falta?» y pulsa **Redactar**.
+5. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
+6. Crea un cliente, ábrele un expediente y sube un archivo. Búscalo después en **Documentos**.
+7. Abre otro expediente con «Talleres Norte Vega» como parte contraria: avisa del posible conflicto de intereses.
+8. En un expediente, pulsa **Nueva tarea** y búscala en la **Agenda**.
+9. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
 
 ## Qué es demostración
 
 | Parte | Estado |
 |---|---|
 | Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
-| Radar, Agenda, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
+| Radar, Agenda, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Programada y **desactivada**, porque la API de Claude es de pago. Solo se ha probado con respuestas imitadas |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
+| Asistente del expediente | Reglas y búsqueda de palabras, sin IA. No entiende cualquier pregunta |
+| Plantillas | Textos de ejemplo. Debe revisarlos un abogado antes de usarlos |
 | Asistente de la web pública | Sigue un guion de preguntas, sin IA |
 | Fecha | Simulada: 8 de febrero de 2027, para que los avisos no cambien de un día a otro |
 
@@ -110,7 +117,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 98 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 110 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

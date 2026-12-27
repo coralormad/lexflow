@@ -5,6 +5,8 @@ import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { AbrirArchivo } from '../componentes/AbrirArchivo'
 import { BotonAccion } from '../componentes/BotonAccion'
 import { Cabecera } from '../componentes/Cabecera'
+import { Preguntar } from '../componentes/Preguntar'
+import { Redactar } from '../componentes/Redactar'
 import { LeerDocumento } from '../componentes/LeerDocumento'
 import { ListaSenales } from '../componentes/ListaSenales'
 import { SubirDocumento } from '../componentes/SubirDocumento'
@@ -21,9 +23,9 @@ import { NoEncontrado } from './NoEncontrado'
 
 const CAMPOS: CampoFicha[] = ['cuantia', 'contrario', 'organo', 'procurador']
 
-const Seccion = ({ titulo, accion, children }: { titulo: string; accion?: ReactNode; children: ReactNode }) => (
-  <section className="border-t border-marino/30 pt-5">
-    <div className="mb-4 flex items-center justify-between gap-3">
+const Seccion = ({ id, titulo, accion, children }: { id?: string; titulo: string; accion?: ReactNode; children: ReactNode }) => (
+  <section id={id} className="scroll-mt-6 border-t border-marino/30 pt-5">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 className="text-[24px] leading-tight">{titulo}</h2>
       {accion}
     </div>
@@ -35,6 +37,7 @@ export function PantallaExpediente() {
   const { id } = useParams()
   const { clientes, expedientes, anadir, alternarRequerido, alternarTarea } = useEstado()
   const [subir, setSubir] = useState(false)
+  const [redactar, setRedactar] = useState(false)
   const [anotar, setAnotar] = useState<Novedad['tipo'] | null>(null)
   const e = expedientes.find((x) => x.id === id)
   if (!e) return <NoEncontrado />
@@ -71,7 +74,10 @@ export function PantallaExpediente() {
             )}
           </section>
 
-          <Seccion titulo="Documentos" accion={<button type="button" className="boton" onClick={() => setSubir(true)}>Subir archivo</button>}>
+          <Seccion titulo="Pregunta sobre este expediente"><Preguntar key={e.id} expediente={e} /></Seccion>
+
+          <Seccion id="documentos" titulo="Documentos" accion={<span className="flex flex-wrap gap-2"><button type="button" className="boton" onClick={() => setRedactar(true)}>Redactar</button><button type="button" className="boton" onClick={() => setSubir(true)}>Subir archivo</button></span>}>
+            {redactar && <Redactar expediente={e} alCerrar={() => setRedactar(false)} />}
             {subir && <SubirDocumento expediente={e} alCerrar={() => setSubir(false)} />}
             {e.documentos.length === 0 && <p>Todavía no hay documentos en este expediente.</p>}
             <ul>
@@ -103,7 +109,7 @@ export function PantallaExpediente() {
             )}
           </Seccion>
 
-          <Seccion titulo="Cronología" accion={<button type="button" className="boton" onClick={() => setAnotar('actuacion')}>Anotar</button>}>
+          <Seccion id="cronologia" titulo="Cronología" accion={<button type="button" className="boton" onClick={() => setAnotar('actuacion')}>Anotar</button>}>
             <ol>
               {e.actuaciones.map((a) => (
                 <li key={a.id} className="grid gap-x-6 border-b border-linea py-3 sm:grid-cols-[120px_1fr]">
@@ -116,7 +122,7 @@ export function PantallaExpediente() {
         </div>
 
         <div className="space-y-12">
-          <Seccion titulo="Ficha" accion={<Link to={`/expedientes/${e.id}/editar`} className="boton">Editar</Link>}>
+          <Seccion id="ficha" titulo="Ficha" accion={<Link to={`/expedientes/${e.id}/editar`} className="boton">Editar</Link>}>
             <dl className="space-y-3">
               <div>
                 <dt className="text-[13px] text-gris">Próximo vencimiento</dt>
@@ -139,7 +145,7 @@ export function PantallaExpediente() {
             </dl>
           </Seccion>
           {(!cerrado || e.requeridos.length > 0) && (
-            <Seccion titulo="Documentación necesaria" accion={!cerrado && <button type="button" className="boton" onClick={() => setAnotar('documento')}>Añadir<span className="sr-only"> documento necesario</span></button>}>
+            <Seccion id="documentacion" titulo="Documentación necesaria" accion={!cerrado && <button type="button" className="boton" onClick={() => setAnotar('documento')}>Añadir<span className="sr-only"> documento necesario</span></button>}>
               {e.requeridos.length === 0 && <p className="text-gris">No falta ningún documento.</p>}
               <ul>
                 {e.requeridos.map((r) => (
@@ -159,7 +165,7 @@ export function PantallaExpediente() {
             </Seccion>
           )}
           {(!cerrado || e.tareas.length > 0) && (
-            <Seccion titulo="Tareas" accion={!cerrado && <button type="button" className="boton" onClick={() => setAnotar('tarea')}>Nueva tarea</button>}>
+            <Seccion id="tareas" titulo="Tareas" accion={!cerrado && <button type="button" className="boton" onClick={() => setAnotar('tarea')}>Nueva tarea</button>}>
               {e.tareas.length === 0 && <p className="text-gris">No hay tareas.</p>}
               <ul>
                 {e.tareas.map((t) => (

@@ -4,7 +4,7 @@ import { DESPACHO } from '../datos/despacho'
 import { useEstado } from '../estado'
 import { salir } from '../sesion'
 
-const SECCIONES = [['/radar', 'Radar'], ['/agenda', 'Agenda'], ['/consultas', 'Consultas'], ['/expedientes', 'Expedientes'], ['/clientes', 'Clientes'], ['/documentos', 'Documentos']] as const
+const SECCIONES = [['/radar', 'Radar'], ['/llamada', 'Llamada'], ['/agenda', 'Agenda'], ['/consultas', 'Consultas'], ['/expedientes', 'Expedientes'], ['/clientes', 'Clientes'], ['/documentos', 'Documentos']] as const
 
 export function Marco() {
   const { pathname } = useLocation()
@@ -22,7 +22,7 @@ export function Marco() {
       <header className="sobre-marino bg-marino text-crema">
         <div className="contenedor flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-crema/20 py-4 lg:py-5">
           <Link to="/radar" className="py-1 font-serif text-[26px] leading-none tracking-[-0.02em] sm:text-[28px]">LexFlow</Link>
-          <nav aria-label="Principal" className="order-last w-full lg:order-none lg:ml-auto lg:w-auto">
+          <nav aria-label="Principal" className="order-last w-full xl:order-none xl:ml-auto xl:w-auto">
             <ul className="flex flex-wrap gap-x-4 text-[14px] sm:gap-7 sm:text-[15px]">
               {SECCIONES.map(([destino, nombre]) => (
                 <li key={destino}>
