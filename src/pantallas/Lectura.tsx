@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { AbrirArchivo } from '../componentes/AbrirArchivo'
 import { Cabecera } from '../componentes/Cabecera'
+import { Campo, enfocarError } from '../componentes/Campo'
+import { HOY } from '../datos/demo'
 import { citaContiene, contrastar, localizarCita } from '../dominio/citas'
 import { ETIQUETAS, fechaCorta, leerValor, mostrarValor } from '../dominio/formato'
+import type { Errores } from '../dominio/gestion'
+import { leerNovedad, type FormularioNovedad } from '../dominio/novedades'
 import type { Documento, Expediente, Extraccion } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { NoEncontrado } from './NoEncontrado'
@@ -125,7 +129,7 @@ function Dato({ e, d, x, activo, alVerCita }: { e: Expediente; d: Documento; x: 
       return
     }
     setEditando(false)
-    aprobar(e.id, d.id, x.id, valor)
+    aprobar(e.id, d.id, x.id, { valor })
   }
 
   return (
@@ -158,10 +162,12 @@ function Dato({ e, d, x, activo, alVerCita }: { e: Expediente; d: Documento; x: 
           ) : (
             contraste !== 'contradice' && x.campo !== 'tarea' && <p className={`mt-2 text-[14px] ${CONTRASTE[contraste].color}`}>{CONTRASTE[contraste].texto}</p>
           )}
-          {editando ? (
+          {editando && x.campo === 'tarea' ? (
+            <NuevaTarea e={e} x={x} alGuardar={(valor, vence) => { setEditando(false); aprobar(e.id, d.id, x.id, { valor, vence }) }} alCancelar={() => setEditando(false)} />
+          ) : editando ? (
             <form className="mt-3" onSubmit={(ev) => { ev.preventDefault(); guardar() }}>
               <label htmlFor={`valor-${x.id}`} className="text-[14px] font-medium">{nombre}</label>
-              <input ref={entrada} id={`valor-${x.id}`} className="campo mt-1" type={x.campo === 'fechaLimite' ? 'date' : 'text'} inputMode={x.campo === 'cuantia' ? 'decimal' : undefined} maxLength={x.campo === 'tarea' ? 300 : 1000} defaultValue={inicial} autoFocus aria-invalid={error} aria-describedby={error ? `error-${x.id}` : undefined} onChange={() => setError(false)} />
+              <input ref={entrada} id={`valor-${x.id}`} className="campo mt-1" type={x.campo === 'fechaLimite' ? 'date' : 'text'} inputMode={x.campo === 'cuantia' ? 'decimal' : undefined} maxLength={1000} defaultValue={inicial} autoFocus aria-invalid={error} aria-describedby={error ? `error-${x.id}` : undefined} onChange={() => setError(false)} />
               {error && <p id={`error-${x.id}`} className="mt-1 text-[14px] text-alerta">{x.campo === 'cuantia' ? 'Escribe un importe, por ejemplo 42.800,00' : 'Completa este campo'}</p>}
               <div className="mt-3 flex gap-2">
                 <button type="submit" className="boton boton-lleno">Guardar y aprobar</button>
@@ -170,17 +176,41 @@ function Dato({ e, d, x, activo, alVerCita }: { e: Expediente; d: Documento; x: 
             </form>
           ) : (
             <div className="mt-3 flex flex-wrap gap-2">
-              {verificado && (
+              {x.campo === 'tarea' && <button type="button" className="boton" onClick={() => setEditando(true)}>Crear tarea</button>}
+              {x.campo !== 'tarea' && verificado && (
                 <button type="button" className={`boton ${contraste === 'contradice' ? 'boton-lleno' : ''}`} onClick={() => aprobar(e.id, d.id, x.id)}>
-                  {contraste === 'contradice' ? 'Actualizar ficha' : x.campo === 'tarea' ? 'Crear tarea' : 'Aprobar'}
+                  {contraste === 'contradice' ? 'Actualizar ficha' : 'Aprobar'}
                 </button>
               )}
-              <button type="button" className={`boton ${verificado ? 'boton-discreto' : ''}`} onClick={() => setEditando(true)}>{verificado ? 'Corregir' : 'Escribir a mano'}</button>
+              {x.campo !== 'tarea' && <button type="button" className={`boton ${verificado ? 'boton-discreto' : ''}`} onClick={() => setEditando(true)}>{verificado ? 'Corregir' : 'Escribir a mano'}</button>}
               <button type="button" className="boton boton-discreto" onClick={() => descartar(e.id, d.id, x.id)}>{contraste === 'contradice' ? 'Mantener ficha' : 'Descartar'}</button>
             </div>
           )}
         </>
       )}
     </li>
+  )
+}
+
+/** La fecha empieza vacía: LexFlow no la deduce del documento ni de la ficha. */
+function NuevaTarea({ e, x, alGuardar, alCancelar }: { e: Expediente; x: Extraccion; alGuardar: (titulo: string, vence: string) => void; alCancelar: () => void }) {
+  const [errores, setErrores] = useState<Errores<FormularioNovedad>>({})
+  const enviar = (formulario: HTMLFormElement) => {
+    const datos = new FormData(formulario)
+    const r = leerNovedad('tarea', { clase: '', detalle: String(datos.get(`detalle-${x.id}`)), dia: String(datos.get(`dia-${x.id}`)) }, e, HOY)
+    setErrores(r.errores ?? {})
+    if (r.errores) return enfocarError(formulario, Object.fromEntries(Object.keys(r.errores).map((c) => [`${c}-${x.id}`, true])))
+    if (r.valor.tipo === 'tarea') alGuardar(r.valor.titulo, r.valor.vence)
+  }
+  return (
+    <form noValidate className="mt-3 space-y-4" onSubmit={(ev) => { ev.preventDefault(); enviar(ev.currentTarget) }}>
+      <Campo id={`detalle-${x.id}`} etiqueta="Qué hay que hacer" maxLength={300} autoComplete="off" defaultValue={x.valor} error={errores.detalle} />
+      <Campo id={`dia-${x.id}`} etiqueta="Para cuándo" type="date" min="2000-01-01" max="2100-12-31" error={errores.dia} autoFocus
+        ayuda={`Elígela tú: LexFlow no calcula plazos.${e.ficha.fechaLimite ? ` Fecha límite en la ficha: ${fechaCorta(e.ficha.fechaLimite)}.` : ''}`} />
+      <div className="flex gap-2">
+        <button type="submit" className="boton boton-lleno">Crear tarea</button>
+        <button type="button" className="boton boton-discreto" onClick={alCancelar}>Cancelar</button>
+      </div>
+    </form>
   )
 }

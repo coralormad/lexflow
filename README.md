@@ -76,7 +76,7 @@ supabase/tests        Pruebas de permisos entre dos despachos
 - **La IA propone y el abogado decide.** El texto del documento lo extrae el código, no la IA. Un dato solo se puede aprobar directamente si su cita existe en el documento y contiene ese dato.
 - **Lo que se resuelve con reglas no se delega en la IA.** El Radar siempre da el mismo resultado y se puede explicar.
 - **El conflicto de intereses avisa, no bloquea.** Compara nombres, no NIF: puede haber coincidencias falsas y casos que no detecte.
-- **No calcula plazos procesales.** Un error ahí tiene consecuencias graves: la fecha la escribe el abogado.
+- **No calcula plazos procesales.** Un error ahí tiene consecuencias graves: la fecha la escribe el abogado, también la de las tareas que propone un documento.
 - **Clientes y expedientes no se borran.** Los expedientes se cierran, y la cronología no se puede reescribir.
 - **Dos personas no se pisan el trabajo.** Si alguien cambió el expediente antes, se avisa y se muestra la última versión.
 
@@ -122,7 +122,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 118 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 122 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

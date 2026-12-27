@@ -3,9 +3,9 @@ import { HOY } from './datos/demo'
 import * as servidor from './datos/servidor'
 import { anadirDocumento, leerArchivo, type NuevoDocumento } from './dominio/archivos'
 import { abrirExpediente } from './dominio/consulta'
-import { ETIQUETAS, mostrarValor } from './dominio/formato'
 import { actuacion, alternarTarea, clienteDeConsulta, editarExpediente, nuevoExpediente, type DatosExpediente } from './dominio/gestion'
 import { alternarRequerido, anadirNovedad, type Novedad } from './dominio/novedades'
+import { revisarDato, type Decision } from './dominio/revision'
 import type { Cliente, Expediente } from './dominio/tipos'
 
 /** Los guardados devuelven falso (o nulo) si no se han podido hacer; el motivo queda en `aviso`. */
@@ -23,7 +23,8 @@ interface Estado extends servidor.Datos {
   abrirConsulta: (id: string, nota?: string) => Promise<string | null>
   descartarConsulta: (id: string) => Promise<boolean>
   ultimaRevision: string | null
-  aprobar: (expediente: string, documento: string, extraccion: string, valor?: string) => void
+  /** Una tarea necesita `vence`: la fecha la elige el abogado. */
+  aprobar: (expediente: string, documento: string, extraccion: string, cambios?: { valor?: string; vence?: string }) => void
   descartar: (expediente: string, documento: string, extraccion: string) => void
   deshacer: () => void
   aprobarBorrador: (expediente: string, texto: string) => void
@@ -104,24 +105,9 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         return { ...datos, expedientes: expedientes.map((e) => (e.id === id ? guardado : e)) }
       })
 
-    const revisar = async (id: string, doc: string, ext: string, estado: 'aprobada' | 'descartada', nuevo?: string) => {
+    const revisar = async (id: string, doc: string, ext: string, decision: Decision) => {
       const antes = expedientes.find((e) => e.id === id)
-      const hecho = await cambiar(id, (original) => {
-        const e = structuredClone(original)
-        const x = e.documentos.find((d) => d.id === doc)?.extracciones.find((i) => i.id === ext)
-        if (!x) return e
-        x.estado = estado
-        if (estado === 'descartada') return e
-        if (nuevo !== undefined) x.valor = nuevo
-        if (x.campo === 'tarea') {
-          e.tareas.push({ id: crypto.randomUUID(), titulo: x.valor, vence: e.ficha.fechaLimite ?? HOY, hecha: false })
-          e.actuaciones.unshift(actuacion(HOY, `Tarea creada: ${x.valor}`))
-        } else if (e.ficha[x.campo] !== x.valor) {
-          e.ficha[x.campo] = x.valor
-          e.actuaciones.unshift(actuacion(HOY, `Ficha actualizada. ${ETIQUETAS[x.campo]}: ${mostrarValor(x.campo, x.valor)}`))
-        }
-        return e
-      })
+      const hecho = await cambiar(id, (e) => revisarDato(e, doc, ext, decision, HOY))
       if (hecho && antes) setPrevio({ expediente: antes, clave: `${id}/${doc}/${ext}` })
     }
 
@@ -201,8 +187,8 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
           return { ...datos, consultas: consultas.filter((c) => c.id !== id) }
         }),
       ultimaRevision: previo?.clave ?? null,
-      aprobar: (e, d, x, v) => void revisar(e, d, x, 'aprobada', v),
-      descartar: (e, d, x) => void revisar(e, d, x, 'descartada'),
+      aprobar: (e, d, x, cambios) => void revisar(e, d, x, { estado: 'aprobada', ...cambios }),
+      descartar: (e, d, x) => void revisar(e, d, x, { estado: 'descartada' }),
       // La cronología no se borra: si hubo un cambio, se anota que se ha deshecho.
       deshacer: () => {
         if (!previo) return
