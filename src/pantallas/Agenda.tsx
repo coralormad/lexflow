@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
+import { GoogleCalendar } from '../componentes/GoogleCalendar'
 import { HOY } from '../datos/demo'
+import { GOOGLE_ACTIVO } from '../datos/google'
 import { crearCalendario } from '../dominio/calendario'
 import { agruparAgenda, construirAgenda, type EntradaAgenda } from '../dominio/agenda'
 import { fechaConDia, fechaLarga } from '../dominio/formato'
@@ -59,6 +61,7 @@ export function Agenda() {
             <p className="max-w-[62ch] text-[14px] text-gris">Un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente. Es una copia de hoy: si algo cambia aquí, descárgalo otra vez.</p>
           </div>
         )}
+        {GOOGLE_ACTIVO && <GoogleCalendar expedientes={expedientes} />}
         <div role="status" className="mt-6 min-h-10">
           {hecha && (
             <p className="flex flex-wrap items-center gap-x-3">

@@ -20,7 +20,7 @@ function plegarLinea(linea: string) {
 }
 
 const compacta = (iso: string) => iso.replaceAll('-', '')
-const diaSiguiente = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+export const diaSiguiente = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
 
 /**
  * Archivo iCalendar (RFC 5545) con un día completo por entrada. Sin el nombre del cliente,

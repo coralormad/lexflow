@@ -21,6 +21,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Buscador general.** Con **Buscar** o Ctrl + K, desde cualquier pantalla, encuentra expedientes, clientes, consultas y documentos. También busca dentro de los documentos leídos y enseña la página y el fragmento.
 - **Informe del expediente.** Situación, ficha, fechas, documentos que faltan y cronología, listo para imprimir o guardar en PDF. Las anotaciones internas quedan fuera salvo que se marquen.
 - **Agenda en el calendario.** Descarga las fechas en un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente.
+- **Tareas en Google Calendar** (opcional). Lleva las tareas pendientes a un calendario propio en la cuenta de Google de quien se conecta. Al marcarlas como hechas, desaparecen de él.
 - **Ficha de llamada.** Se escribe un nombre, un teléfono o una referencia y aparece en una pantalla el asunto, lo último que pasó, los documentos que faltan y las próximas fechas. Si quien llama puede ser la parte contraria, avisa y no enseña el asunto.
 - **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
@@ -52,6 +53,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
 | Descarga de la agenda | Una copia del momento, que no se actualiza sola. Probado el formato del archivo, no su importación en cada calendario |
+| Tareas en Google Calendar | Programada y **desactivada** hasta configurar un ID de cliente de Google. En un solo sentido, con la Agenda abierta. Probada con un Google imitado, no con una cuenta real |
 | Asistente del expediente | Reglas y búsqueda de palabras, sin IA. No entiende cualquier pregunta |
 | Plantillas | Textos de ejemplo. Debe revisarlos un abogado antes de usarlos |
 | Asistente de la web pública | Sigue un guion de preguntas, sin IA |
@@ -122,7 +124,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 122 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 128 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
@@ -132,6 +134,20 @@ npm run dev
 La configuración para [Vercel](https://vercel.com) está en `vercel.json`: direcciones internas y cabeceras de seguridad. Al importar el repositorio, añade `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` como variables de entorno. También valen las que crea la conexión automática de Supabase (`VITE_PUBLIC_SUPABASE_…`). Si falta alguna, la publicación se detiene y lo dice.
 
 Cómo actualizarla, volver a una versión anterior, copiar los datos y recuperarlos: [`docs/MANTENIMIENTO.md`](docs/MANTENIMIENTO.md).
+
+<details>
+<summary>Activar las tareas en Google Calendar (gratis)</summary>
+
+1. En [Google Cloud](https://console.cloud.google.com), crea un proyecto y activa **Google Calendar API**.
+2. Configura la pantalla de consentimiento como **Externa** y añade el permiso `https://www.googleapis.com/auth/calendar.app.created`.
+3. Crea un ID de cliente OAuth de tipo **Aplicación web**. En **Orígenes autorizados de JavaScript** pon la dirección de la web, sin barra final. El secreto no se usa.
+4. Guarda el ID como `VITE_GOOGLE_CLIENT_ID` en Vercel y vuelve a publicar. Sin él, la Agenda no enseña la conexión.
+
+Mientras el proyecto de Google esté en modo **Prueba**, solo pueden conectar las cuentas añadidas como usuarios de prueba (hasta 100), y Google enseña un aviso antes de continuar.
+
+Se envían el título de la tarea, su fecha, la referencia y el responsable. El permiso solo alcanza al calendario que crea LexFlow, dura en torno a una hora y no se guarda. Cada navegador recuerda su calendario: al conectar desde otro, se crea uno nuevo.
+
+</details>
 
 <details>
 <summary>Activar la lectura con IA (de pago)</summary>

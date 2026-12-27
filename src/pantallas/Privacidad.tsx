@@ -20,12 +20,16 @@ const APARTADOS = [
     parrafos: ['La consulta se guarda en Supabase, en servidores de Irlanda. La web se publica con Vercel. Como cualquier proveedor de alojamiento, los dos pueden registrar datos técnicos de la visita, como la dirección IP.'],
   },
   {
+    titulo: 'Google Calendar',
+    parrafos: ['Si está activado y quien usa el despacho decide conectar su cuenta, se envían a Google las tareas pendientes: título, fecha, referencia del expediente y responsable. Las consultas de la web no se envían, aunque un título escrito a mano puede mencionar a alguien. LexFlow solo accede al calendario que crea y no guarda el permiso.'],
+  },
+  {
     titulo: 'Cuánto tiempo',
     parrafos: ['Las consultas no se borran solas: las elimina a mano quien gestiona la demostración. Si ha enviado un dato real por error, pida que lo borren a la persona que le facilitó este enlace.'],
   },
   {
     titulo: 'En su navegador',
-    parrafos: ['No hay cookies de publicidad ni de medición. Se recuerda si ya ha visto el aviso del asistente, hasta que cierra la pestaña. Quien entra con la cuenta del despacho también guarda su sesión, hasta que pulsa Salir.'],
+    parrafos: ['No hay cookies de publicidad ni de medición. Se recuerda si ya ha visto el aviso del asistente, hasta que cierra la pestaña. Quien entra con la cuenta del despacho también guarda su sesión, hasta que pulsa Salir. Si conecta Google Calendar, el navegador recuerda qué calendario creó LexFlow, y la biblioteca de Google que abre su ventana puede usar sus propias cookies.'],
   },
 ]
 
