@@ -4,11 +4,13 @@ import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { Buscador, useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector } from '../componentes/Campo'
+import { COLOR_PLAZO } from '../componentes/colorPlazo'
 import { Flecha } from '../componentes/Flecha'
-import { EQUIPO } from '../datos/demo'
+import { EQUIPO, HOY } from '../datos/demo'
 import { anotarConflictos, buscarConflictos } from '../dominio/conflictos'
 import { fechaCorta } from '../dominio/formato'
 import { coincide, datosDeExpediente, FASES, leerExpediente, MATERIAS, type Errores, type FormularioExpediente } from '../dominio/gestion'
+import { estadoPlazo, textoPlazo } from '../dominio/plazos'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { NoEncontrado } from './NoEncontrado'
@@ -23,7 +25,7 @@ export const ListaExpedientes = ({ lista }: { lista: Expediente[] }) => (
         </div>
         <p>{e.materia}<span className="block text-gris">{e.fase}</span></p>
         <p className="md:text-right">
-          {e.estado === 'cerrado' ? <span className="text-gris">Cerrado</span> : e.ficha.fechaLimite ? `Vence el ${fechaCorta(e.ficha.fechaLimite)}` : <span className="text-gris">Sin vencimiento</span>}
+          {e.estado === 'cerrado' ? <span className="text-gris">Cerrado</span> : e.ficha.fechaLimite ? <span className={COLOR_PLAZO[estadoPlazo(e.ficha.fechaLimite, HOY)]}>{textoPlazo(e.ficha.fechaLimite, HOY)}<span className="block text-[14px] text-gris">{fechaCorta(e.ficha.fechaLimite)}</span></span> : <span className="text-gris">Sin vencimiento</span>}
           <span className="block text-gris">{e.responsable}</span>
         </p>
       </li>

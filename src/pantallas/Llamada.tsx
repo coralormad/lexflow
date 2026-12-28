@@ -3,8 +3,11 @@ import { Link, useSearchParams } from 'react-router'
 import { Anotar } from '../componentes/Anotar'
 import { Buscador, useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
+import { COLOR_PLAZO } from '../componentes/colorPlazo'
+import { Contactar } from '../componentes/Contactar'
 import { HOY } from '../datos/demo'
 import { fechaConDia, fechaCorta } from '../dominio/formato'
+import { estadoPlazo, textoPlazo } from '../dominio/plazos'
 import { calcularSenales, siguienteActuacion } from '../dominio/radar'
 import { buscarLlamada, situacion } from '../dominio/situacion'
 import type { Cliente, Expediente } from '../dominio/tipos'
@@ -104,7 +107,10 @@ function Asunto({ expediente: e }: { expediente: Expediente }) {
           <h3 className="text-[26px] leading-tight wrap-anywhere"><Link to={`/expedientes/${e.id}`} className="underline-offset-4 hover:underline">{e.titulo}</Link></h3>
           <p className="mt-1 text-gris">{e.referencia}, fase de {e.fase.toLowerCase()}. Lo lleva {e.responsable}</p>
         </div>
-        <button type="button" className="boton boton-lleno" aria-label={`Anotar la llamada en ${e.titulo}`} onClick={() => setAnotar(true)}>Anotar la llamada</button>
+        <div className="flex flex-wrap gap-2">
+          <Contactar expediente={e} />
+          <button type="button" className="boton boton-lleno" aria-label={`Anotar la llamada en ${e.titulo}`} onClick={() => setAnotar(true)}>Anotar la llamada</button>
+        </div>
       </div>
       <dl className="mt-6 grid gap-x-10 gap-y-6 md:grid-cols-2">
         <div className="min-w-0">
@@ -127,7 +133,7 @@ function Asunto({ expediente: e }: { expediente: Expediente }) {
           <dd className="mt-1 wrap-anywhere">
             {fechas.length === 0 ? 'Ninguna registrada' : (
               <ul className="space-y-1">
-                {fechas.slice(0, 3).map((f) => <li key={f.tipo + f.id}><span className={f.fecha < HOY ? 'text-alerta' : 'text-gris'}>{fechaConDia(f.fecha)}{f.fecha < HOY && ' (atrasado)'}</span><span className="block">{f.texto}</span></li>)}
+                {fechas.slice(0, 3).map((f) => <li key={f.tipo + f.id}><span className={COLOR_PLAZO[estadoPlazo(f.fecha, HOY)]}>{fechaConDia(f.fecha)}. {textoPlazo(f.fecha, HOY)}</span><span className="block">{f.texto}</span></li>)}
                 {fechas.length > 3 && <li className="text-gris">Y {fechas.length - 3} más</li>}
               </ul>
             )}

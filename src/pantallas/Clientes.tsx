@@ -4,6 +4,7 @@ import { Buscador, useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector, Texto } from '../componentes/Campo'
 import { Flecha } from '../componentes/Flecha'
+import { enlaceTelefono } from '../dominio/formato'
 import { coincide, datosDeCliente, leerCliente, type Errores, type FormularioCliente } from '../dominio/gestion'
 import type { Cliente } from '../dominio/tipos'
 import { useEstado } from '../estado'
@@ -83,7 +84,7 @@ export function PantallaCliente() {
             </div>
             <div>
               <dt className="text-[13px] text-gris">Teléfono</dt>
-              <dd>{c.telefono ? <a className="enlace" href={`tel:${c.telefono.replace(/[^\d+]/g, '')}`}>{c.telefono}</a> : 'Sin registrar'}</dd>
+              <dd>{c.telefono ? <a className="enlace" href={enlaceTelefono(c.telefono)}>{c.telefono}</a> : 'Sin registrar'}</dd>
             </div>
             {datos.map(([nombre, valor]) => (
               <div key={nombre}>

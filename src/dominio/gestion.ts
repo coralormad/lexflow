@@ -103,11 +103,16 @@ export function nuevoExpediente(d: DatosExpediente, hoy: string): Expediente {
   }
 }
 
+/** Una fecha cambiada conserva la anterior: hay que poder saber qué se creía antes. */
+export const anotarFecha = (nueva: string | null, anterior: string | null) =>
+  `${ETIQUETAS.fechaLimite}: ${mostrarValor('fechaLimite', nueva)}${anterior ? ` (antes, ${mostrarValor('fechaLimite', anterior)})` : ''}`
+
 /** Aplica los cambios y deja en la cronología lo que ha cambiado de verdad. */
 export function editarExpediente(e: Expediente, d: DatosExpediente, hoy: string): Expediente {
   const cambios = (Object.keys(d.ficha) as CampoFicha[])
     .filter((c) => d.ficha[c] !== e.ficha[c])
-    .map((c) => `${ETIQUETAS[c]}: ${mostrarValor(c, d.ficha[c])}`)
+    .map((c) => (c === 'fechaLimite' ? anotarFecha(d.ficha[c], e.ficha[c]) : `${ETIQUETAS[c]}: ${mostrarValor(c, d.ficha[c])}`))
+  if (d.asuntoVencimiento !== e.asuntoVencimiento) cambios.push(`Qué vence: ${d.asuntoVencimiento ?? 'Sin registrar'}${e.asuntoVencimiento ? ` (antes, ${e.asuntoVencimiento})` : ''}`)
   if (d.cliente.id !== e.cliente.id) cambios.push(`Cliente: ${d.cliente.nombre}`)
   if (d.fase !== e.fase) cambios.push(`Fase: ${d.fase}`)
   if (d.responsable !== e.responsable) cambios.push(`Responsable: ${d.responsable}`)

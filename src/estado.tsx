@@ -5,6 +5,7 @@ import { anadirDocumento, leerArchivo, type NuevoDocumento } from './dominio/arc
 import { abrirExpediente } from './dominio/consulta'
 import { actuacion, alternarTarea, clienteDeConsulta, editarExpediente, nuevoExpediente, type DatosExpediente } from './dominio/gestion'
 import { alternarRequerido, anadirNovedad, type Novedad } from './dominio/novedades'
+import { cumplirVencimiento } from './dominio/plazos'
 import { revisarDato, type Decision } from './dominio/revision'
 import type { Cliente, Expediente } from './dominio/tipos'
 
@@ -30,6 +31,7 @@ interface Estado extends servidor.Datos {
   aprobarBorrador: (expediente: string, texto: string) => void
   marcarEnviado: (expediente: string) => void
   alternarTarea: (expediente: string, tarea: string) => void
+  cumplirVencimiento: (expediente: string) => Promise<boolean>
   alternarRequerido: (expediente: string, requerido: string) => void
 }
 
@@ -200,6 +202,7 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         }))
       },
       alternarTarea: (id, tarea) => void modificar(id, (e) => alternarTarea(e, tarea, HOY)),
+      cumplirVencimiento: (id) => modificar(id, (e) => cumplirVencimiento(e, HOY)),
       alternarRequerido: (id, requerido) => void modificar(id, (e) => alternarRequerido(e, requerido, HOY)),
       aprobarBorrador: (id, texto) => void modificar(id, (e) => (e.borrador ? { ...e, borrador: { ...e.borrador, texto, aprobado: true } } : e)),
       marcarEnviado: (id) =>

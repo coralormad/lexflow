@@ -7,7 +7,7 @@ import { alternarRequerido, anadirNovedad, leerNovedad, type FormularioNovedad }
 import { calcularSenales, siguienteActuacion } from './radar'
 
 const [contrato, despido, herencia] = EXPEDIENTES as [(typeof EXPEDIENTES)[0], (typeof EXPEDIENTES)[0], (typeof EXPEDIENTES)[0]]
-const f: FormularioNovedad = { clase: 'Llamada', detalle: ' Pregunta por el juicio ', dia: HOY }
+const f: FormularioNovedad = { clase: 'Llamada', detalle: ' Pregunta por el juicio ', dia: HOY, resultado: 'Contesta', seguimiento: '' }
 const tipos = (e: typeof contrato) => calcularSenales(e, HOY).map((s) => s.tipo)
 
 describe('Anotar a mano', () => {
@@ -15,17 +15,34 @@ describe('Anotar a mano', () => {
     expect(tipos(herencia)).toEqual(['inactividad'])
     const n = leerNovedad('actuacion', { ...f, dia: '2027-02-01' }, herencia, HOY).valor!
     const e = anadirNovedad(herencia, n, HOY)
-    expect(e.actuaciones[0]).toMatchObject({ fecha: '2027-02-01', texto: 'Llamada: Pregunta por el juicio' })
+    expect(e.actuaciones[0]).toMatchObject({ fecha: '2027-02-01', texto: 'Llamada (contesta): Pregunta por el juicio' })
     expect(tipos(e)).toEqual([])
     const antigua = anadirNovedad(contrato, { tipo: 'actuacion', clase: 'Nota', texto: 'x', fecha: '2026-12-01' }, HOY)
     expect(antigua.actuaciones.map((a) => a.fecha)).toEqual(['2027-01-29', '2026-12-03', '2026-12-01', '2026-11-16', '2026-10-06'])
   })
   it('no admite textos vacíos, demasiado largos ni fechas imposibles', () => {
-    expect(Object.keys(leerNovedad('actuacion', { ...f, detalle: ' ', dia: '2027-02-09' }, contrato, HOY).errores!)).toEqual(['detalle', 'dia'])
+    expect(Object.keys(leerNovedad('actuacion', { ...f, clase: 'Nota', detalle: ' ', dia: '2027-02-09' }, contrato, HOY).errores!)).toEqual(['detalle', 'dia'])
     expect(leerNovedad('tarea', { ...f, detalle: 'a'.repeat(301) }, contrato, HOY).errores?.detalle).toContain('300')
     expect(leerNovedad('tarea', { ...f, dia: '0027-02-09' }, contrato, HOY).errores?.dia).toBeTruthy()
     expect(leerNovedad('tarea', { ...f, dia: '2027-02-09' }, contrato, HOY).valor).toBeTruthy()
     expect(leerNovedad('documento', { ...f, detalle: 'certificados bancarios de 2025', dia: '' }, contrato, HOY).errores?.detalle).toContain('ya está')
+  })
+  it('un contacto exige resultado, y las observaciones son opcionales', () => {
+    expect(Object.keys(leerNovedad('actuacion', { ...f, resultado: '' }, contrato, HOY).errores!)).toEqual(['resultado'])
+    expect(leerNovedad('actuacion', { ...f, clase: 'Correo', resultado: 'Contesta' }, contrato, HOY).errores?.resultado).toBeTruthy()
+    const n = leerNovedad('actuacion', { ...f, resultado: 'No contesta', detalle: '' }, contrato, HOY).valor!
+    expect(anadirNovedad(contrato, n, HOY).actuaciones[0]!.texto).toBe('Llamada (no contesta)')
+    expect(leerNovedad('actuacion', { ...f, clase: 'Nota', resultado: '' }, contrato, HOY).valor).toEqual({ tipo: 'actuacion', clase: 'Nota', texto: 'Pregunta por el juicio', fecha: HOY })
+  })
+  it('programa el siguiente contacto solo si el abogado elige una fecha', () => {
+    const leer = (seguimiento: string, e = herencia) => leerNovedad('actuacion', { ...f, seguimiento }, e, HOY)
+    expect(anadirNovedad(herencia, leer('').valor!, HOY).tareas).toEqual([])
+    const e = anadirNovedad(herencia, leer('2027-02-10').valor!, HOY)
+    expect(e.tareas).toMatchObject([{ titulo: 'Volver a contactar con Andrés Ibarra', vence: '2027-02-10', hecha: false }])
+    expect(e.actuaciones.slice(0, 2).map((a) => a.texto)).toEqual(['Tarea creada: Volver a contactar con Andrés Ibarra', 'Llamada (contesta): Pregunta por el juicio'])
+    expect(leer(HOY).valor).toBeTruthy()
+    expect(leer('2027-02-07').errores?.seguimiento).toContain('posterior')
+    expect(leer('2027-02-10', { ...herencia, estado: 'cerrado' }).valor).not.toHaveProperty('seguimiento')
   })
   it('una tarea para hoy aparece en el Radar', () => {
     expect(tipos(anadirNovedad(herencia, { tipo: 'tarea', titulo: 'Llamar', vence: HOY }, HOY))).toEqual(['tarea'])

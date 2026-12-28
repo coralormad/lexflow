@@ -1,5 +1,6 @@
 import { esContradiccion, localizarCita } from './citas'
 import { diasEntre, ETIQUETAS, fechaCorta, mostrarValor } from './formato'
+import { DIAS_AVISO, enDias as dias, estadoPlazo, textoPlazo, type EstadoPlazo } from './plazos'
 import type { Expediente } from './tipos'
 
 export type TipoSenal = 'vencimiento' | 'contradiccion' | 'documentacion' | 'tarea' | 'inactividad'
@@ -12,16 +13,15 @@ export interface Senal {
   /** Regla que explica los puntos, en palabras del abogado. */
   regla: string
   enlace?: string
+  /** Solo en lo que tiene fecha: decide el color. */
+  estado?: EstadoPlazo
 }
 
 export type Accion =
   | { tipo: 'borrador'; recomendacion: string; texto: string }
   | { tipo: 'enlace'; recomendacion: string; texto: string; destino: string }
 
-export const DIAS_AVISO = 7
 export const DIAS_INACTIVIDAD = 30
-
-const dias = (n: number) => (n === 1 ? '1 día' : `${n} días`)
 
 /** Con muchos nombres enseña los primeros: la lista completa está en el expediente. */
 const enumerar = (nombres: string[]) =>
@@ -36,10 +36,11 @@ export function calcularSenales(e: Expediente, hoy: string): Senal[] {
   if (limite && faltan !== null && vencePronto) {
     senales.push({
       tipo: 'vencimiento',
-      texto: faltan < 0 ? `Venció hace ${dias(-faltan)}` : faltan === 0 ? 'Vence hoy' : `Vence en ${dias(faltan)}`,
+      texto: textoPlazo(limite, hoy),
       evidencia: `${e.asuntoVencimiento ?? 'Vencimiento registrado'}, ${fechaCorta(limite)}`,
       puntos: faltan < 0 ? 6 : 4,
       regla: faltan < 0 ? 'Vencimiento superado' : `Vence en ${DIAS_AVISO} días o menos`,
+      estado: estadoPlazo(limite, hoy),
     })
   }
 
@@ -79,6 +80,7 @@ export function calcularSenales(e: Expediente, hoy: string): Senal[] {
       evidencia: retraso ? `Debía estar hecha el ${fechaCorta(t.vence)}` : 'Vence hoy',
       puntos: 2,
       regla: retraso ? 'Tarea atrasada' : 'Tarea para hoy',
+      estado: estadoPlazo(t.vence, hoy),
     })
   }
 

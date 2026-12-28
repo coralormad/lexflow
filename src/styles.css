@@ -96,6 +96,10 @@
   #contenido > .contenedor, .entra { transition: opacity 180ms ease, transform 220ms var(--ease-salida); }
   @starting-style { #contenido > .contenedor, .entra { opacity: 0; transform: translateY(6px); } }
 
+  /* Vence hoy o ya venció: la cabecera del expediente y su fila en las listas. */
+  .cabecera { transition: background-color 200ms ease; }
+  .fila-urgente { box-shadow: inset 4px 0 0 var(--color-alerta); padding-left: 20px; }
+
   .enlace-menu { display: block; padding: 9px 12px; border-radius: 8px; font-weight: 500; transition: background-color 160ms ease; }
   .enlace-menu[aria-current='page'] { background: var(--color-crema); color: var(--color-marino); }
   @media (hover: hover) and (pointer: fine) { .enlace-menu:not([aria-current='page']):hover { background: rgb(245 240 232 / 0.12); } }
@@ -214,9 +218,11 @@
   }
   .cita[data-activa='true'] { background-size: 100% 100%; }
 
+  /* Puede abrirse desde una cabecera oscura: no hereda su texto ni su foco claros. */
+  .dialogo :focus-visible { outline-color: var(--color-marino); }
   .dialogo {
     margin: auto; width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
-    border-radius: 16px; background: #fff; color: inherit; opacity: 0; transform: scale(0.97);
+    border-radius: 16px; background: #fff; color: var(--color-pizarra); opacity: 0; transform: scale(0.97);
     transition: opacity 160ms ease, transform 160ms var(--ease-salida), display 160ms allow-discrete, overlay 160ms allow-discrete;
   }
   .dialogo-buscar { margin-top: min(12dvh, 96px); max-height: min(720px, calc(100dvh - 32px)); }

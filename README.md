@@ -14,6 +14,8 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Clientes:** crear, editar y buscar por nombre, NIF, correo o teléfono.
 - **Expedientes** vinculados a cada cliente, con ficha, tareas, documentación necesaria y cronología. Se anotan a mano llamadas, reuniones y otras novedades.
 - **Agenda:** vencimientos y tareas de todos los expedientes abiertos, por fecha y por responsable.
+- **Alertas de plazo:** rojo si vence hoy o ya venció, ámbar si faltan de 1 a 7 días y verde si está hecho. La cabecera del expediente se pone roja mientras quede algo vencido o para hoy.
+- **Contactos:** «Llamar» y «Escribir» abren el teléfono o el correo y preparan la anotación, con resultado, observaciones y, si se quiere, fecha para volver a contactar.
 - **Documentos:** subir archivos a un expediente, encontrarlos y abrirlos (PDF, Word, Excel, imagen o texto, hasta 20 MB).
 
 **Lo que añade**
@@ -48,7 +50,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Parte | Estado |
 |---|---|
 | Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
-| Radar, Agenda, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
+| Radar, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Programada y **desactivada**, porque la API de Claude es de pago. Solo se ha probado con respuestas imitadas |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
@@ -79,7 +81,7 @@ supabase/tests        Pruebas de permisos entre dos despachos
 - **Lo que se resuelve con reglas no se delega en la IA.** El Radar siempre da el mismo resultado y se puede explicar.
 - **El conflicto de intereses avisa, no bloquea.** Compara nombres, no NIF: puede haber coincidencias falsas y casos que no detecte.
 - **No calcula plazos procesales.** Un error ahí tiene consecuencias graves: la fecha la escribe el abogado, también la de las tareas que propone un documento.
-- **Clientes y expedientes no se borran.** Los expedientes se cierran, y la cronología no se puede reescribir.
+- **Clientes y expedientes no se borran.** Los expedientes se cierran, y la cronología no se puede reescribir. Un vencimiento cumplido o una fecha cambiada dejan escrita la fecha anterior.
 - **Dos personas no se pisan el trabajo.** Si alguien cambió el expediente antes, se avisa y se muestra la última versión.
 
 ### Seguridad
@@ -124,7 +126,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 130 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 148 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

@@ -5,6 +5,9 @@ import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { AbrirArchivo } from '../componentes/AbrirArchivo'
 import { BotonAccion } from '../componentes/BotonAccion'
 import { Cabecera } from '../componentes/Cabecera'
+import { COLOR_PLAZO } from '../componentes/colorPlazo'
+import { Contactar } from '../componentes/Contactar'
+import { CumplirVencimiento } from '../componentes/CumplirVencimiento'
 import { Preguntar } from '../componentes/Preguntar'
 import { Redactar } from '../componentes/Redactar'
 import { LeerDocumento } from '../componentes/LeerDocumento'
@@ -16,6 +19,7 @@ import { mostrarTamano, sePuedeLeer } from '../dominio/archivos'
 import { anotarConflictos, conflictosSinRevisar } from '../dominio/conflictos'
 import { ETIQUETAS, fechaCorta, mostrarValor } from '../dominio/formato'
 import { calcularSenales, siguienteActuacion } from '../dominio/radar'
+import { estadoPlazo, textoPlazo, urgentes } from '../dominio/plazos'
 import type { Novedad } from '../dominio/novedades'
 import type { CampoFicha } from '../dominio/tipos'
 import { useEstado } from '../estado'
@@ -55,13 +59,20 @@ export function PantallaExpediente() {
     ...(!cerrado || e.requeridos.length ? [{ destino: '#documentacion', nombre: 'Documentación necesaria', pendientes: faltan }] : []),
     ...(!cerrado || e.tareas.length ? [{ destino: '#tareas', nombre: 'Tareas', pendientes: porHacer }] : []),
   ]
+  const enRojo = urgentes(e, HOY)
+  const primera = enRojo[0]
   const yaEstaAqui = accion?.tipo === 'enlace' && accion.destino === `/expedientes/${e.id}`
 
   return (
     <>
-      <Cabecera titulo={e.titulo} previo={<Link to={cerrado ? '/expedientes?estado=cerrado' : '/radar'} className="enlace text-crema">{cerrado ? 'Volver a Expedientes' : 'Volver al Radar'}</Link>}>
+      <Cabecera titulo={e.titulo} alerta={enRojo.length > 0} previo={<Link to={cerrado ? '/expedientes?estado=cerrado' : '/radar'} className="enlace text-crema">{cerrado ? 'Volver a Expedientes' : 'Volver al Radar'}</Link>}>
         <p className="mt-5 text-[17px] wrap-anywhere">{e.referencia}, <Link to={`/clientes/${e.cliente.id}`} className="enlace text-crema">{e.cliente.nombre}</Link></p>
-        <Link to={`/expedientes/${e.id}/informe`} className="boton boton-crema mt-6">Informe para imprimir</Link>
+        {primera && <p className="mt-4 line-clamp-3 max-w-[75ch] text-[17px] font-semibold wrap-anywhere">{textoPlazo(primera.fecha, HOY)}: {primera.texto}</p>}
+        {enRojo.length > 1 && <p className="mt-1">Y {enRojo.length - 1} más para hoy o con la fecha pasada</p>}
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Contactar expediente={e} clase="boton-crema" />
+          <Link to={`/expedientes/${e.id}/informe`} className="boton boton-crema">Informe para imprimir</Link>
+        </div>
       </Cabecera>
 
       <nav aria-label="En este expediente" className="indice">
@@ -146,7 +157,15 @@ export function PantallaExpediente() {
             <dl className="space-y-3">
               <div>
                 <dt className="text-[13px] text-gris">Próximo vencimiento</dt>
-                <dd>{e.ficha.fechaLimite ? `${fechaCorta(e.ficha.fechaLimite)}${e.asuntoVencimiento ? `: ${e.asuntoVencimiento}` : ''}` : 'Sin registrar'}</dd>
+                <dd>
+                  {e.ficha.fechaLimite ? `${fechaCorta(e.ficha.fechaLimite)}${e.asuntoVencimiento ? `: ${e.asuntoVencimiento}` : ''}` : 'Sin registrar'}
+                  {e.ficha.fechaLimite && !cerrado && (
+                    <>
+                      <span className={`block text-[14px] ${COLOR_PLAZO[estadoPlazo(e.ficha.fechaLimite, HOY)]}`}>{textoPlazo(e.ficha.fechaLimite, HOY)}</span>
+                      <CumplirVencimiento expediente={e} clase="mt-2" />
+                    </>
+                  )}
+                </dd>
               </div>
               {CAMPOS.map((c) => (
                 <div key={c}>
@@ -191,8 +210,8 @@ export function PantallaExpediente() {
                 {e.tareas.map((t) => (
                   <li key={t.id} className="border-b border-linea py-3">
                     {t.titulo}
-                    <span className={`block text-[14px] ${t.hecha ? 'text-ok' : t.vence < HOY ? 'text-aviso' : 'text-gris'}`}>
-                      {t.hecha ? 'Hecha' : `${t.vence < HOY ? 'Atrasada, ' : 'Para el '}${fechaCorta(t.vence)}`}
+                    <span className={`block text-[14px] ${COLOR_PLAZO[cerrado && !t.hecha ? 'en_plazo' : estadoPlazo(t.vence, HOY, t.hecha)]}`}>
+                      {t.hecha ? 'Hecha' : `Para el ${fechaCorta(t.vence)}`}{!t.hecha && !cerrado && `. ${textoPlazo(t.vence, HOY)}`}
                     </span>
                     <button type="button" className={`boton mt-2 ${t.hecha ? 'boton-discreto -ml-2.5' : ''}`} aria-label={`${t.hecha ? 'Volver a pendiente' : 'Marcar como hecha'}: ${t.titulo}`} onClick={() => alternarTarea(e.id, t.id)}>
                       {t.hecha ? 'Volver a pendiente' : 'Marcar como hecha'}

@@ -21,6 +21,8 @@ export const fechaConDia = (iso: string) =>
 export const fechaEscrita = (iso: string) =>
   aFecha(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
+export const enlaceTelefono = (t: string) => `tel:${t.replace(/[^\d+]/g, '')}`
+
 export const diasEntre = (desde: string, hasta: string) =>
   Math.round((aFecha(hasta).getTime() - aFecha(desde).getTime()) / 86_400_000)
 

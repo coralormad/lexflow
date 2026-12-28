@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
+import { COLOR_PLAZO } from '../componentes/colorPlazo'
+import { CumplirVencimiento } from '../componentes/CumplirVencimiento'
 import { GoogleCalendar } from '../componentes/GoogleCalendar'
 import { HOY } from '../datos/demo'
 import { GOOGLE_ACTIVO } from '../datos/google'
 import { crearCalendario } from '../dominio/calendario'
 import { agruparAgenda, construirAgenda, type EntradaAgenda } from '../dominio/agenda'
 import { fechaConDia, fechaLarga } from '../dominio/formato'
+import { estadoPlazo, esUrgente, textoPlazo } from '../dominio/plazos'
 import { useEstado } from '../estado'
 
 function descargar(entradas: EntradaAgenda[]) {
@@ -74,17 +77,17 @@ export function Agenda() {
         <div className="mt-2 space-y-12">
           {grupos.map((g) => (
             <section key={g.nombre} className="border-t border-marino/30 pt-5">
-              <h2 className={`text-[24px] leading-tight ${g.nombre === 'Atrasado' ? 'text-alerta' : ''}`}>{g.nombre}</h2>
+              <h2 className={`text-[24px] leading-tight ${esUrgente(estadoPlazo(g.entradas[0]!.fecha, HOY)) ? 'text-alerta' : ''}`}>{g.nombre}</h2>
               <ul className="mt-3">
                 {g.entradas.map((x) => (
-                  <li key={x.tipo + x.id} className="grid items-start gap-x-8 gap-y-2 border-b border-linea py-4 md:grid-cols-[150px_minmax(0,1fr)_170px_150px]">
-                    <p><time dateTime={x.fecha}>{fechaConDia(x.fecha)}</time><span className="block text-[14px] text-gris">{x.tipo === 'tarea' ? 'Tarea' : 'Vencimiento'}</span></p>
+                  <li key={x.tipo + x.id} className={`grid items-start gap-x-8 gap-y-2 border-b border-linea py-4 md:grid-cols-[170px_minmax(0,1fr)_150px_150px] ${esUrgente(estadoPlazo(x.fecha, HOY)) ? 'fila-urgente' : ''}`}>
+                    <p><time dateTime={x.fecha}>{fechaConDia(x.fecha)}</time><span className={`block text-[14px] font-medium ${COLOR_PLAZO[estadoPlazo(x.fecha, HOY)]}`}>{textoPlazo(x.fecha, HOY)}</span><span className="block text-[14px] text-gris">{x.tipo === 'tarea' ? 'Tarea' : 'Vencimiento'}</span></p>
                     <div className="min-w-0 wrap-anywhere">
                       <p className="font-medium text-marino">{x.texto}</p>
                       <p className="text-gris"><Link to={`/expedientes/${x.expediente.id}`} className="enlace">{x.expediente.titulo}</Link>, {x.expediente.referencia}, {x.expediente.cliente.nombre}</p>
                     </div>
                     <p className="text-gris">{x.expediente.responsable}</p>
-                    {x.tipo === 'tarea' && (
+                    {x.tipo === 'vencimiento' ? <CumplirVencimiento expediente={x.expediente} clase="justify-self-start md:justify-self-end" /> : (
                       <button type="button" className="boton justify-self-start md:justify-self-end" aria-label={`Marcar como hecha: ${x.texto}`} onClick={() => { setUltima(x); alternarTarea(x.expediente.id, x.id) }}>Marcar hecha</button>
                     )}
                   </li>

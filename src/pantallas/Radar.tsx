@@ -7,6 +7,7 @@ import { ListaSenales } from '../componentes/ListaSenales'
 import { HOY } from '../datos/demo'
 import { fechaLarga } from '../dominio/formato'
 import { construirRadar, type TipoSenal } from '../dominio/radar'
+import { esUrgente } from '../dominio/plazos'
 import { useEstado } from '../estado'
 
 const FILTROS: { tipo: TipoSenal; nombre: string }[] = [
@@ -68,7 +69,7 @@ export function Radar() {
             {visibles.map(({ expediente: e, senales, prioridad, accion }) => {
               const primero = atencion[0]?.expediente.id === e.id
               return (
-                <li key={e.id} className="entra grid gap-x-10 gap-y-5 border-t border-marino/30 py-10 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_auto]">
+                <li key={e.id} className={`entra grid gap-x-10 gap-y-5 border-t border-marino/30 py-10 first:border-t-0 md:grid-cols-[minmax(0,1fr)_auto] ${senales.some((s) => esUrgente(s.estado)) ? 'fila-urgente' : 'first:pt-0'}`}>
                   <div className="min-w-0">
                     <h2 className="text-[32px] leading-tight">
                       <Link to={`/expedientes/${e.id}`} className="enlace-titulo">{e.titulo} <Flecha /></Link>

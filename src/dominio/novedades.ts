@@ -3,13 +3,21 @@ import type { Actuacion, Expediente } from './tipos'
 
 export const CLASES_ACTUACION = ['Llamada', 'Correo', 'Reunión', 'Vista', 'Escrito', 'Nota']
 
+/** Un contacto lleva resultado; una vista, un escrito o una nota, no. */
+export const RESULTADOS: Record<string, string[]> = {
+  Llamada: ['Contesta', 'No contesta', 'Mensaje dejado', 'Pide que le llamen'],
+  Correo: ['Enviado', 'Recibido'],
+  Reunión: ['Celebrada', 'Aplazada', 'No acude'],
+}
+
 /** Lo que el abogado añade a mano a un expediente. */
 export type Novedad =
-  | { tipo: 'actuacion'; clase: string; texto: string; fecha: string }
+  | { tipo: 'actuacion'; clase: string; texto: string; fecha: string; resultado?: string; seguimiento?: string }
   | { tipo: 'tarea'; titulo: string; vence: string }
   | { tipo: 'documento'; nombre: string }
 
-export interface FormularioNovedad { clase: string; detalle: string; dia: string }
+/** `seguimiento` es la fecha, opcional, para volver a contactar. */
+export interface FormularioNovedad { clase: string; detalle: string; dia: string; resultado: string; seguimiento: string }
 
 const LARGOS = { actuacion: 4000, tarea: 300, documento: 200 }
 const VACIOS = {
@@ -23,13 +31,19 @@ const fechaPosible = (f: string) => /^\d{4}-\d{2}-\d{2}$/.test(f) && f >= '2000-
 export function leerNovedad(tipo: Novedad['tipo'], f: FormularioNovedad, e: Expediente, hoy: string): Resultado<Novedad, FormularioNovedad> {
   const errores: Errores<FormularioNovedad> = {}
   const texto = tipo === 'actuacion' ? f.detalle.trim() : f.detalle.trim().replace(/\s+/g, ' ')
-  if (!texto) errores.detalle = VACIOS[tipo]
+  const resultados = tipo === 'actuacion' ? RESULTADOS[f.clase] : undefined
+  if (resultados && !resultados.includes(f.resultado)) errores.resultado = 'Elige el resultado'
+  // Una llamada sin respuesta no necesita más explicación.
+  if (!texto && !resultados) errores.detalle = VACIOS[tipo]
   else if (texto.length > LARGOS[tipo]) errores.detalle = `Usa ${LARGOS[tipo]} caracteres como máximo`
   else if (tipo === 'documento' && e.requeridos.some((r) => !r.recibido && r.nombre.toLowerCase() === texto.toLowerCase())) errores.detalle = 'Ese documento ya está en la lista'
   if (tipo !== 'documento' && !fechaPosible(f.dia)) errores.dia = 'Elige una fecha completa'
   else if (tipo === 'actuacion' && f.dia > hoy) errores.dia = 'La cronología recoge lo que ya ha pasado. Para algo futuro, crea una tarea.'
+  const seguimiento = resultados && e.estado === 'abierto' ? f.seguimiento : ''
+  if (seguimiento && !fechaPosible(seguimiento)) errores.seguimiento = 'Elige una fecha completa'
+  else if (seguimiento && seguimiento < hoy) errores.seguimiento = 'Elige hoy o una fecha posterior'
   if (Object.keys(errores).length) return { errores }
-  if (tipo === 'actuacion') return { valor: { tipo, clase: f.clase, texto, fecha: f.dia } }
+  if (tipo === 'actuacion') return { valor: { tipo, clase: f.clase, texto, fecha: f.dia, ...(resultados && { resultado: f.resultado }), ...(seguimiento && { seguimiento }) } }
   if (tipo === 'tarea') return { valor: { tipo, titulo: texto, vence: f.dia } }
   return { valor: { tipo, nombre: texto } }
 }
@@ -60,7 +74,11 @@ function borradorCon(e: Expediente, nombre: string): Expediente['borrador'] {
 }
 
 export function anadirNovedad(e: Expediente, n: Novedad, hoy: string): Expediente {
-  if (n.tipo === 'actuacion') return { ...e, actuaciones: intercalar(e.actuaciones, actuacion(n.fecha, `${n.clase}: ${n.texto}`)) }
+  if (n.tipo === 'actuacion') {
+    const titulo = n.resultado ? `${n.clase} (${n.resultado.toLowerCase()})` : n.clase
+    const anotado = { ...e, actuaciones: intercalar(e.actuaciones, actuacion(n.fecha, n.texto ? `${titulo}: ${n.texto}` : titulo)) }
+    return n.seguimiento ? anadirNovedad(anotado, { tipo: 'tarea', titulo: `Volver a contactar con ${e.cliente.contacto}`, vence: n.seguimiento }, hoy) : anotado
+  }
   if (n.tipo === 'tarea') {
     return {
       ...e,

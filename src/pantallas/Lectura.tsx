@@ -197,7 +197,7 @@ function NuevaTarea({ e, x, alGuardar, alCancelar }: { e: Expediente; x: Extracc
   const [errores, setErrores] = useState<Errores<FormularioNovedad>>({})
   const enviar = (formulario: HTMLFormElement) => {
     const datos = new FormData(formulario)
-    const r = leerNovedad('tarea', { clase: '', detalle: String(datos.get(`detalle-${x.id}`)), dia: String(datos.get(`dia-${x.id}`)) }, e, HOY)
+    const r = leerNovedad('tarea', { clase: '', resultado: '', seguimiento: '', detalle: String(datos.get(`detalle-${x.id}`)), dia: String(datos.get(`dia-${x.id}`)) }, e, HOY)
     setErrores(r.errores ?? {})
     if (r.errores) return enfocarError(formulario, Object.fromEntries(Object.keys(r.errores).map((c) => [`${c}-${x.id}`, true])))
     if (r.valor.tipo === 'tarea') alGuardar(r.valor.titulo, r.valor.vence)
