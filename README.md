@@ -53,7 +53,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
 | Descarga de la agenda | Una copia del momento, que no se actualiza sola. Probado el formato del archivo, no su importación en cada calendario |
-| Tareas en Google Calendar | Programada y **desactivada** hasta configurar un ID de cliente de Google. En un solo sentido, con la Agenda abierta. Probada con un Google imitado, no con una cuenta real |
+| Tareas en Google Calendar | Real: activada en la web publicada y con la conexión probada con una cuenta de Google. En un solo sentido y con la Agenda abierta. Mientras el proyecto de Google esté en modo Prueba, las cuentas no autorizadas reciben un error 403; la descarga de la agenda no necesita cuenta |
 | Asistente del expediente | Reglas y búsqueda de palabras, sin IA. No entiende cualquier pregunta |
 | Plantillas | Textos de ejemplo. Debe revisarlos un abogado antes de usarlos |
 | Asistente de la web pública | Sigue un guion de preguntas, sin IA |
