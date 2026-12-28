@@ -9,6 +9,7 @@ const FALLOS: Record<MotivoGoogle, string> = {
   permiso: 'Falta el permiso del calendario. Vuelve a conectar y marca su casilla.',
   caducado: 'La conexión con Google ha caducado. Vuelve a conectar para seguir sincronizando.',
   limite: 'Google pide esperar un poco. Lo ya enviado se conserva: vuelve a sincronizar en unos minutos.',
+  tarde: 'La conexión no ha respondido a tiempo. Vuelve a pulsar «Sincronizar ahora»; si se repite, recarga la página y conecta otra vez.',
   otro: 'No se ha podido sincronizar con Google. Comprueba la conexión y vuelve a intentarlo.',
 }
 

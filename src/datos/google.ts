@@ -16,7 +16,7 @@ interface Oauth {
 }
 const oauth = () => (window as unknown as { google?: { accounts?: { oauth2?: Oauth } } }).google?.accounts?.oauth2
 
-export type MotivoGoogle = 'cancelado' | 'ventana' | 'permiso' | 'caducado' | 'limite' | 'otro'
+export type MotivoGoogle = 'cancelado' | 'ventana' | 'permiso' | 'caducado' | 'limite' | 'tarde' | 'otro'
 export class ErrorGoogle extends Error {
   constructor(readonly motivo: MotivoGoogle) {
     super(motivo)
@@ -78,10 +78,25 @@ export function desconectar() {
   })
 }
 
-const pedir: Pedir = async (metodo, ruta, cuerpo) => {
+const LIMITE = 20_000
+/** Ni `fetch` ni la sesión caducan solos: sin límite, un paso sin respuesta bloquearía también los siguientes envíos. */
+function conLimite<T>(hacer: (señal: AbortSignal) => Promise<T>) {
+  const control = new AbortController()
+  let reloj: ReturnType<typeof setTimeout>
+  const limite = new Promise<never>((_, mal) => {
+    reloj = setTimeout(() => {
+      mal(new ErrorGoogle('tarde'))
+      control.abort()
+    }, LIMITE)
+  })
+  return Promise.race([hacer(control.signal), limite]).finally(() => clearTimeout(reloj))
+}
+
+const pedir: Pedir = (metodo, ruta, cuerpo) => conLimite(async (signal) => {
   if (!conectado()) throw new ErrorGoogle('caducado')
   const r = await fetch(`https://www.googleapis.com/calendar/v3${ruta}`, {
     method: metodo,
+    signal,
     headers: { Authorization: `Bearer ${permiso!.token}`, ...(cuerpo && { 'Content-Type': 'application/json' }) },
     body: cuerpo && JSON.stringify(cuerpo),
   })
@@ -93,13 +108,13 @@ const pedir: Pedir = async (metodo, ruta, cuerpo) => {
   const texto = await r.text()
   if (r.status === 429 || /rateLimitExceeded|quotaExceeded/i.test(texto)) throw new ErrorGoogle('limite')
   throw new FalloGoogle(r.status)
-}
+})
 
 let cola: Promise<unknown> = Promise.resolve()
 /** De una en una: dos a la vez podrían crear dos calendarios. */
 export function enviarTareas(eventos: Evento[]) {
   const turno = cola.then(async () => {
-    const { data } = await supabase.auth.getSession()
+    const { data } = await conLimite(() => supabase.auth.getSession())
     if (!data.session) throw new ErrorGoogle('caducado')
     // Por usuario de LexFlow: en un ordenador compartido, uno no debe vaciar el calendario de otro.
     const clave = `lexflow-google-${data.session.user.id}`
