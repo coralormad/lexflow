@@ -23,6 +23,7 @@ interface Estado extends servidor.Datos {
   /** Crea el expediente y devuelve su id. */
   abrirConsulta: (id: string, nota?: string) => Promise<string | null>
   descartarConsulta: (id: string) => Promise<boolean>
+  responderCita: (consulta: string, aceptar: boolean) => Promise<boolean>
   ultimaRevision: string | null
   /** Una tarea necesita `vence`: la fecha la elige el abogado. */
   aprobar: (expediente: string, documento: string, extraccion: string, cambios?: { valor?: string; vence?: string }) => void
@@ -42,6 +43,7 @@ const Contexto = createContext<Estado | null>(null)
 const AVISOS: Record<servidor.MotivoFallo, string> = {
   conflicto: 'Otra persona lo ha cambiado mientras tanto. Ya ves la última versión: revísala y repite el cambio.',
   repetido: 'No se ha guardado: ya existe una ficha con ese NIF.',
+  ocupada: 'Ya hay otra cita confirmada a esa hora. Rechaza esta y propón otra por correo.',
   limite: 'Demasiados cambios seguidos. Espera un momento y repítelo.',
   otro: 'No se ha podido guardar. Comprueba la conexión y vuelve a intentarlo.',
   sin_clave: 'La lectura con IA no está activada en este despacho.',
@@ -187,6 +189,11 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         operar(async () => {
           await servidor.archivarConsulta(id)
           return { ...datos, consultas: consultas.filter((c) => c.id !== id) }
+        }),
+      responderCita: (id, aceptar) =>
+        operar(async () => {
+          await servidor.responderCita(id, aceptar)
+          return { ...datos, consultas: consultas.map((c) => (c.id === id && c.cita ? { ...c, cita: { ...c.cita, estado: aceptar ? 'confirmada' : 'rechazada' } } : c)) }
         }),
       ultimaRevision: previo?.clave ?? null,
       aprobar: (e, d, x, cambios) => void revisar(e, d, x, { estado: 'aprobada', ...cambios }),

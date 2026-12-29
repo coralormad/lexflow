@@ -1,4 +1,5 @@
 import { createClient, FunctionsHttpError } from '@supabase/supabase-js'
+import type { Hueco } from '../dominio/cita'
 import type { Consulta } from '../dominio/consulta'
 import type { Cliente, Expediente } from '../dominio/tipos'
 
@@ -14,7 +15,7 @@ export interface Datos {
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
 
 /** Los que siguen a `otro` son de la lectura con IA. */
-export type MotivoFallo = 'conflicto' | 'repetido' | 'limite' | 'otro' | 'sin_clave' | 'sin_texto' | 'largo' | 'ilegible' | 'ia'
+export type MotivoFallo = 'conflicto' | 'repetido' | 'ocupada' | 'limite' | 'otro' | 'sin_clave' | 'sin_texto' | 'largo' | 'ilegible' | 'ia'
 const DE_LECTURA: string[] = ['conflicto', 'limite', 'sin_clave', 'sin_texto', 'largo', 'ilegible', 'ia']
 
 export class Fallo extends Error {
@@ -23,7 +24,7 @@ export class Fallo extends Error {
   }
 }
 
-const MOTIVOS: Record<string, MotivoFallo> = { LX409: 'conflicto', LX429: 'limite', '23505': 'repetido' }
+const MOTIVOS: Record<string, MotivoFallo> = { LX409: 'conflicto', LX410: 'ocupada', LX429: 'limite', '23505': 'repetido' }
 
 async function llamar<T>(funcion: string, valores?: object): Promise<T> {
   const { data, error } = await supabase.rpc(funcion, valores)
@@ -35,8 +36,10 @@ export const cargar = () => llamar<Datos>('cargar_datos')
 export const guardarCliente = (c: Cliente) => llamar<void>('guardar_cliente', { c })
 export const guardarExpediente = (e: Expediente, clienteNuevo: Cliente | null = null, consulta: string | null = null) =>
   llamar<Pick<Expediente, 'referencia' | 'version'>>('guardar_expediente', { e, cliente_nuevo: clienteNuevo, consulta })
-export const enviarConsulta = ({ asunto, respuestas, relato, tiene, nombre, email }: Omit<Consulta, 'id' | 'fecha'>) =>
-  llamar<void>('enviar_consulta', { asunto, respuestas, relato, tiene, nombre, email })
+export const enviarConsulta = ({ cita, ...c }: Omit<Consulta, 'id' | 'fecha' | 'cita'> & { cita: Hueco | null }) =>
+  llamar<void>('enviar_consulta', { ...c, cita_fecha: cita?.fecha ?? null, cita_hora: cita?.hora ?? null })
+export const huecosLibres = () => llamar<Hueco[]>('huecos_libres')
+export const responderCita = (consulta: string, aceptar: boolean) => llamar<void>('responder_cita', { consulta, aceptar })
 
 export async function archivarConsulta(id: string) {
   const { error } = await supabase.from('consultas').update({ estado: 'archivada' }).eq('id', id)

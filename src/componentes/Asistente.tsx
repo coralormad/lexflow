@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { enviarConsulta, Fallo } from '../datos/servidor'
+import { enviarConsulta, Fallo, huecosLibres } from '../datos/servidor'
+import { agruparHuecos, textoCita, type Hueco } from '../dominio/cita'
 import { ASUNTOS, asuntoDe, correoValido, resumir } from '../dominio/consulta'
+import { fechaLarga } from '../dominio/formato'
 import { Lechuza } from './Lechuza'
 import { ResumenConsulta } from './ResumenConsulta'
 
@@ -24,6 +26,10 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
   const [respuestas, setRespuestas] = useState<Record<string, string>>({})
   const [relato, setRelato] = useState('')
   const [tiene, setTiene] = useState<string[]>([])
+  /** Nulo mientras se cargan. */
+  const [huecos, setHuecos] = useState<Hueco[] | null>(null)
+  const [dia, setDia] = useState('')
+  const [hora, setHora] = useState('')
   const [nombre, setNombre] = useState('')
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
@@ -36,14 +42,31 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
   const asunto = idAsunto ? asuntoDe(idAsunto) : null
   const n = asunto?.preguntas.length ?? 0
   const pregunta = asunto?.preguntas[paso]
-  const fase = !asunto ? 'asunto' : pregunta ? 'pregunta' : (['relato', 'documentos', 'contacto', 'resumen'] as const)[paso - n]!
-  const total = n + 5
+  const fase = !asunto ? 'asunto' : pregunta ? 'pregunta' : (['relato', 'documentos', 'cita', 'contacto', 'resumen'] as const)[paso - n]!
+  const total = n + 6
+  const dias = agruparHuecos(huecos ?? [])
+  const cita = dia && hora ? { fecha: dia, hora } : null
   const actual = asunto ? paso + 2 : 1
 
   useEffect(() => {
     cuerpo.current?.scrollTo(0, 0)
     titulo.current?.focus({ preventScroll: true })
   }, [paso, idAsunto, enviada])
+
+  // Cada vez que se llega al paso: las horas pueden haberse ocupado.
+  useEffect(() => {
+    if (fase !== 'cita') return
+    let vigente = true
+    setHuecos(null)
+    huecosLibres().catch(() => []).then((h) => {
+      if (!vigente) return
+      setHuecos(h)
+      if (!h.some((x) => x.fecha === dia)) setDia('')
+      if (!h.some((x) => x.fecha === dia && x.hora === hora)) setHora('')
+    })
+    return () => { vigente = false }
+    // oxlint-disable-next-line react/exhaustive-deps -- solo al entrar en el paso, no al elegir
+  }, [fase])
 
   const ir = (siguiente: number) => {
     setError('')
@@ -75,9 +98,13 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
     setError('')
     setEnviando(true)
     try {
-      await enviarConsulta({ asunto: asunto.id, respuestas, relato, tiene, nombre, email })
+      await enviarConsulta({ asunto: asunto.id, respuestas, relato, tiene, nombre, email, cita })
       setEnviada(true)
     } catch (e) {
+      if (e instanceof Fallo && e.motivo === 'ocupada') {
+        ir(n + 2)
+        return setError('Esa hora acaba de ocuparse. Elija otra, por favor.')
+      }
       setError(e instanceof Fallo && e.motivo === 'limite' ? 'Hemos recibido muchas consultas. Inténtelo dentro de una hora.' : 'No se ha podido enviar. Compruebe la conexión y vuelva a intentarlo.')
     } finally {
       setEnviando(false)
@@ -89,6 +116,7 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
       <div className="p-6 sm:p-8">
         <h2 ref={titulo} tabIndex={-1} className="text-[30px] leading-tight outline-none">Su consulta ya está en el despacho</h2>
         <p className="mt-4">Un abogado la leerá antes de hablar con usted, así no tendrá que empezar de cero.</p>
+        {cita && <p className="mt-4">Ha pedido cita para el <strong className="font-medium text-marino">{textoCita(cita)}</strong>. Todavía no está confirmada: el despacho le responderá por correo.</p>}
         <h3 className="mt-8 text-[20px]">Mientras tanto</h3>
         <ul className="mt-2 list-disc space-y-2 pl-5">{asunto.mientras.map((m) => <li key={m}>{m}</li>)}</ul>
         <p className="mt-8 text-[13px] text-gris">Demostración: el despacho es ficticio y ningún abogado real recibirá esta consulta.</p>
@@ -102,16 +130,17 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
     pregunta: [pregunta?.texto ?? '', ''],
     relato: ['Cuéntemelo con sus palabras', 'Qué pasó, con quién y qué le gustaría conseguir. No hace falta usar términos legales.'],
     documentos: ['¿Qué documentos tiene?', 'Marque los que ya tiene. Si le falta alguno, puede continuar igualmente.'],
+    cita: ['¿Quiere pedir cita?', 'Es opcional. El despacho tiene que confirmarla, y pedirla no detiene ningún plazo.'],
     contacto: ['¿Cómo podemos localizarle?', 'Esto es una demostración: utilice un nombre y un correo inventados.'],
     resumen: ['Esto es lo que leerá su abogado', 'Revíselo. No se enviará nada hasta que usted lo confirme.'],
   }[fase]
 
   return (
     <>
-      <div className="h-[3px] shrink-0 bg-linea" aria-hidden="true"><div className="avance" style={{ transform: `scaleX(${actual / (asunto ? total : 10)})` }} /></div>
+      <div className="h-[3px] shrink-0 bg-linea" aria-hidden="true"><div className="avance" style={{ transform: `scaleX(${actual / (asunto ? total : 11)})` }} /></div>
       <div ref={cuerpo} className="grow overflow-y-auto overscroll-contain p-6 sm:p-8">
         <div key={`${idAsunto}-${paso}`} className="paso" style={{ '--desde': atras ? '-16px' : '16px' } as CSSProperties}>
-        <p className="text-[13px] text-gris">Paso {actual} de {asunto ? total : 'unos 10'}</p>
+        <p className="text-[13px] text-gris">Paso {actual} de {asunto ? total : 'unos 11'}</p>
         <h2 ref={titulo} tabIndex={-1} className="mt-2 text-[28px] leading-tight outline-none">{cabecera[0]}</h2>
         {cabecera[1] && <p className="mt-3 text-gris">{cabecera[1]}</p>}
         {respuestas.peligro === 'Sí' && <div className="mt-5"><Peligro /></div>}
@@ -155,6 +184,28 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
             </form>
           )}
 
+          {fase === 'cita' && (
+            <form id="paso" onSubmit={(e) => { e.preventDefault(); if (dia && !hora) return setError('Elija una hora, o «Prefiero no pedir cita».'); ir(paso + 1) }}>
+              {!huecos ? <p role="status" className="text-gris">Buscando horas libres…</p> : dias.length === 0 ? <p>Ahora no podemos enseñarle horas libres. Continúe sin cita y el despacho le propondrá una.</p> : (
+                <>
+                  <label htmlFor="dia" className="font-medium">Día</label>
+                  <select id="dia" className="campo mt-2" value={dia} onChange={(e) => { setDia(e.target.value); setHora(''); setError('') }}>
+                    <option value="">Prefiero no pedir cita</option>
+                    {dias.map((d) => <option key={d.fecha} value={d.fecha}>{fechaLarga(d.fecha)}</option>)}
+                  </select>
+                  {dia && (
+                    <fieldset className="mt-5" aria-describedby="error">
+                      <legend className="font-medium">Hora</legend>
+                      <div className="mt-2 grid grid-cols-3 gap-2">
+                        {dias.find((d) => d.fecha === dia)?.horas.map((h) => <button key={h} type="button" className="opcion tabular-nums" aria-pressed={hora === h} onClick={() => { setHora(h); setError('') }}>{h}</button>)}
+                      </div>
+                    </fieldset>
+                  )}
+                </>
+              )}
+            </form>
+          )}
+
           {fase === 'contacto' && (
             <form id="paso" noValidate onSubmit={(e) => { e.preventDefault(); if (!nombre.trim()) return setError('Escriba un nombre.'); if (!correoValido(email)) return setError('Escriba un correo completo, por ejemplo nombre@example.com.'); if (!acepta) return setError('Marque la casilla para poder continuar.'); ir(paso + 1) }}>
               <label htmlFor="nombre" className="font-medium">Nombre</label>
@@ -172,6 +223,7 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
 
           {fase === 'resumen' && asunto && (
             <form id="paso" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
+              {cita && <p className="mb-7 rounded-[10px] bg-papel p-4">Pide cita para el <strong className="font-medium text-marino">{textoCita(cita)}</strong>, si el despacho la confirma.</p>}
               <ResumenConsulta resumen={resumir({ asunto: asunto.id, respuestas, relato, tiene })} />
             </form>
           )}
@@ -184,7 +236,7 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
         <p className={`text-[13px] leading-snug text-gris ${asunto ? 'hidden' : ''}`}>Orienta, pero no sustituye a un abogado. En esta demostración sigue un guion de preguntas, sin IA.</p>
         {asunto && <button type="button" className="boton boton-discreto -ml-2.5" onClick={volver}>Volver</button>}
         {asunto && fase !== 'pregunta' && (
-          <button type="submit" form="paso" className="boton boton-lleno">{fase !== 'resumen' ? 'Continuar' : enviando ? 'Enviando…' : 'Confirmar y enviar'}</button>
+          <button type="submit" form="paso" className="boton boton-lleno" disabled={fase === 'cita' && !huecos}>{fase !== 'resumen' ? 'Continuar' : enviando ? 'Enviando…' : 'Confirmar y enviar'}</button>
         )}
       </div>
     </>

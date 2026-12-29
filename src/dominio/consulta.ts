@@ -1,3 +1,4 @@
+import { textoCita, type Cita } from './cita'
 import { actuacion } from './gestion'
 import type { Cliente, Expediente } from './tipos'
 
@@ -184,6 +185,7 @@ export interface Consulta {
   tiene: string[]
   nombre: string
   email: string
+  cita: Cita | null
 }
 
 export const asuntoDe = (id: string) => ASUNTOS.find((a) => a.id === id) ?? ASUNTOS.at(-1)!
@@ -226,6 +228,7 @@ const lista = (docs: DocumentoUtil[]) => docs.map((d) => `- ${d.nombre}`).join('
 /** Convierte la consulta en expediente. Nada se da por recibido: el cliente solo ha dicho qué tiene. */
 export function abrirExpediente(c: Consulta, cliente: Cliente, hoy: string, responsable: string): Expediente {
   const r = resumir(c)
+  const cita = c.cita?.estado === 'confirmada' ? c.cita : null
   const partes = [
     r.tiene.length ? `Nos dijo que ya tiene estos documentos. ¿Puede enviárnoslos?\n${lista(r.tiene)}` : '',
     r.faltan.length ? `Si existen y puede conseguirlos, también nos ayudarían:\n${lista(r.faltan)}` : '',
@@ -244,9 +247,14 @@ export function abrirExpediente(c: Consulta, cliente: Cliente, hoy: string, resp
     asuntoVencimiento: null,
     requeridos: [...r.tiene, ...r.faltan].map((d) => ({ id: crypto.randomUUID(), nombre: d.nombre, recibido: false, solicitadoEl: null })),
     documentos: [],
-    tareas: r.urgencias.map((u) => ({ id: crypto.randomUUID(), titulo: u, vence: hoy, hecha: false })),
+    tareas: [
+      ...r.urgencias.map((u) => ({ id: crypto.randomUUID(), titulo: u, vence: hoy, hecha: false })),
+      // Sin el nombre: el título puede acabar en Google Calendar.
+      ...(cita ? [{ id: crypto.randomUUID(), titulo: `Cita con el cliente a las ${cita.hora}`, vence: cita.fecha, hecha: false }] : []),
+    ],
     actuaciones: [
       actuacion(hoy, 'Expediente abierto a partir de la consulta web'),
+      ...(cita ? [actuacion(hoy, `Cita confirmada: ${textoCita(cita)}`)] : []),
       actuacion(c.fecha, `Respuestas del cliente. ${r.hechos.map((h) => `${h.pregunta} ${h.respuesta}.`).join(' ')}`),
       actuacion(c.fecha, `Relato del cliente: «${r.relato}»`),
     ],

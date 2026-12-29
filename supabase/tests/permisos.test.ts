@@ -3,10 +3,12 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import funciones from '../migrations/20261229000100_funciones.sql?raw'
 import nucleo from '../migrations/20261229000000_nucleo.sql?raw'
 import lectura from '../migrations/20261229000200_lectura.sql?raw'
+import citas from '../migrations/20261229000300_citas.sql?raw'
 import instalar from '../instalar.sql?raw'
 import { CLIENTES, CONSULTAS, EXPEDIENTES } from '../../src/datos/demo'
 import { anadirDocumento } from '../../src/dominio/archivos'
 import { abrirExpediente } from '../../src/dominio/consulta'
+import type { Hueco } from '../../src/dominio/cita'
 import type { Datos } from '../../src/datos/servidor'
 import type { Expediente } from '../../src/dominio/tipos'
 
@@ -67,6 +69,7 @@ beforeAll(async () => {
   await db.exec(nucleo)
   await db.exec(funciones)
   await db.exec(lectura)
+  await db.exec(citas)
   await db.exec(`
     insert into auth.users values ('${ANA}'), ('${BLAS}'), ('${SIN_PERFIL}');
     insert into despachos (id, nombre, fecha_simulada, recibe_consultas) values ('${A}', 'A', '2027-02-08', true), ('${B}', 'B', null, false);
@@ -229,6 +232,71 @@ describe('Lectura con IA', () => {
     await expect(como(BLAS, 'delete from lecturas')).rejects.toThrow(/permission denied/)
     for (let i = 1; i < 20; i++) await iniciar(BLAS, ajeno)
     await expect(iniciar(BLAS, ajeno)).rejects.toThrow(/Demasiadas/)
+  })
+})
+
+describe('Citas', () => {
+  const RELATO = 'Quiero que revisen mi contrato de alquiler.'
+  const libres = async () => (await como(null, 'select huecos_libres() as r')).rows[0]!.r as Hueco[]
+  const pedir = (nombre: string, fecha: string | null, hora: string | null) =>
+    como(null, `select enviar_consulta('otro', '{}', $1, '{}', $2, 'x@example.com', $3, $4)`, [RELATO, nombre, fecha, hora])
+  const responder = (u: string | null, id: string, aceptar: boolean) => como(u, 'select responder_cita($1, $2)', [id, aceptar])
+  const buscar = async (nombre: string) => (await cargar(ANA)).consultas.find((c) => c.nombre === nombre)!
+
+  it('ofrece horas de lunes a viernes, desde mañana y durante dos semanas', async () => {
+    const h = await libres()
+    expect(h).toHaveLength(50)
+    expect(h[0]).toEqual({ fecha: '2027-02-09', hora: '10:00' })
+    expect(h.at(-1)).toEqual({ fecha: '2027-02-22', hora: '17:00' })
+    expect(h.some((x) => [0, 6].includes(new Date(x.fecha).getUTCDay()))).toBe(false)
+  })
+
+  it('solo admite horas ofrecidas y completas, y la cita sigue siendo opcional', async () => {
+    for (const [f, h] of [['2027-02-08', '10:00'], ['2027-02-13', '10:00'], ['2027-02-09', '03:00'], ['2027-03-30', '10:00'], ['2027-02-09', null], [null, '10:00']] as const)
+      await expect(pedir('Mala', f, h)).rejects.toThrow(/no está libre/)
+    await pedir('Sin cita', null, null)
+    expect((await buscar('Sin cita')).cita).toBeNull()
+    expect(await buscar('Mala')).toBeUndefined()
+  })
+
+  it('pedir no reserva; confirmar sí, y solo a una persona', async () => {
+    await pedir('Uno', '2027-02-09', '10:00')
+    await pedir('Dos', '2027-02-09', '10:00')
+    expect(await libres()).toHaveLength(50)
+    const [uno, dos] = [await buscar('Uno'), await buscar('Dos')]
+    expect(uno.cita).toEqual({ fecha: '2027-02-09', hora: '10:00', estado: 'pedida' })
+    await responder(ANA, uno.id, true)
+    expect(await libres()).toHaveLength(49)
+    await expect(responder(ANA, uno.id, true)).rejects.toThrow(/ha cambiado/)
+    await expect(responder(ANA, dos.id, true)).rejects.toThrow(/ya está ocupada/)
+    await expect(pedir('Tres', '2027-02-09', '10:00')).rejects.toThrow(/no está libre/)
+    await responder(ANA, uno.id, false)
+    await responder(ANA, dos.id, true)
+    expect((await buscar('Dos')).cita!.estado).toBe('confirmada')
+  })
+
+  it('archivar libera la hora y abrir el expediente la conserva', async () => {
+    const dos = await buscar('Dos')
+    await como(ANA, `update consultas set estado = 'archivada' where id = $1`, [dos.id])
+    expect(await libres()).toHaveLength(50)
+    await expect(responder(ANA, dos.id, false)).rejects.toThrow(/ha cambiado/)
+    const uno = await buscar('Uno')
+    await responder(ANA, uno.id, true)
+    const confirmada = await buscar('Uno')
+    const cliente = { ...CLIENTES[0]!, id: crypto.randomUUID(), nif: '', nombre: 'Uno' }
+    await guardarExp(ANA, abrirExpediente(confirmada, cliente, '2027-02-08', 'x'), cliente, uno.id)
+    expect(await libres()).toHaveLength(49)
+  })
+
+  it('otro despacho, una cuenta sin despacho o alguien sin cuenta no responden, y nadie cambia la hora', async () => {
+    await pedir('Ajena', '2027-02-10', '11:00')
+    const { id } = await buscar('Ajena')
+    await expect(responder(BLAS, id, true)).rejects.toThrow(/ha cambiado/)
+    await expect(responder(SIN_PERFIL, id, true)).rejects.toThrow(/ha cambiado/)
+    await expect(responder(null, id, true)).rejects.toThrow(/permission denied/)
+    await expect(como(ANA, `update consultas set cita_estado = 'confirmada' where id = $1`, [id])).rejects.toThrow(/permission denied/)
+    await expect(como(null, `select * from private.huecos($1)`, [A])).rejects.toThrow(/permission denied/)
+    expect((await buscar('Ajena')).cita!.estado).toBe('pedida')
   })
 })
 

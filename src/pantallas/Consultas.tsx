@@ -1,7 +1,9 @@
 import { Link, useNavigate, useParams } from 'react-router'
 import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { Cabecera } from '../componentes/Cabecera'
+import { CitaConsulta, ESTADO_CITA } from '../componentes/CitaConsulta'
 import { ResumenConsulta } from '../componentes/ResumenConsulta'
+import { textoCita } from '../dominio/cita'
 import { fechaCorta } from '../dominio/formato'
 import { resumir } from '../dominio/consulta'
 import { anotarConflictos, buscarConflictos } from '../dominio/conflictos'
@@ -28,6 +30,7 @@ export function Consultas() {
                 <h2 className="text-[30px] leading-tight wrap-anywhere">{r.titulo}</h2>
                 <p className="mt-1 text-gris wrap-anywhere">{c.nombre}, {fechaCorta(c.fecha)}</p>
                 {r.urgencias.map((u) => <p key={u} className="mt-3 font-medium text-alerta">{u}</p>)}
+                {c.cita && <p className={`mt-3 font-medium ${ESTADO_CITA[c.cita.estado].color}`}>{ESTADO_CITA[c.cita.estado].nombre}: {textoCita(c.cita)}</p>}
                 <p className="mt-3 line-clamp-2 max-w-[75ch] wrap-anywhere">«{r.relato}»</p>
                 <p className="mt-3 text-gris">Dice tener {r.tiene.length} de {r.tiene.length + r.faltan.length} documentos</p>
               </div>
@@ -48,6 +51,7 @@ export function PantallaConsulta() {
   if (!c) return <NoEncontrado />
   const r = resumir(c)
   const { cliente, existia } = clienteDeConsulta(c, clientes)
+  const porResponder = c.cita?.estado === 'pedida'
   const conflictos = buscarConflictos(cliente, '', clientes, expedientes)
 
   return (
@@ -58,14 +62,19 @@ export function PantallaConsulta() {
       <div className="contenedor mt-10 grid gap-x-14 gap-y-10 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_320px]">
         <ResumenConsulta resumen={r} />
         <aside className="order-first xl:order-none">
-          <div className="rounded-bloque bg-papel p-6 xl:sticky xl:top-6">
+          <div className={c.cita ? '' : 'xl:sticky xl:top-6'}>
+          {c.cita && <CitaConsulta consulta={c} cita={c.cita} />}
+          <div className="rounded-bloque bg-papel p-6">
             <h2 className="text-[24px] leading-tight">¿Acepta el asunto?</h2>
             <p className="mt-3">Al abrir el expediente se crean la ficha, la lista de documentos y un borrador para pedirlos. No se envía nada.</p>
             <p className="mt-3 wrap-anywhere">{existia ? <>Se vinculará a la ficha de <Link to={`/clientes/${cliente.id}`} className="enlace">{cliente.nombre}</Link>, que usa el mismo correo. Comprueba que es la misma persona.</> : 'También se creará su ficha de cliente.'}</p>
             {conflictos.length > 0 && <div className="-mx-2 mt-4"><AvisoConflicto conflictos={conflictos} /></div>}
-            <button type="button" className="boton boton-lleno mt-5 w-full" onClick={async () => { const nuevo = await abrirConsulta(c.id, conflictos.length ? anotarConflictos(conflictos) : undefined); if (nuevo) navegar(`/expedientes/${nuevo}`) }}>Abrir expediente</button>
+            {porResponder && <p className="mt-3 font-medium text-aviso">Responde antes a la cita que pide.</p>}
+            <button type="button" className={`boton mt-5 w-full ${porResponder ? '' : 'boton-lleno'}`} disabled={porResponder} onClick={async () => { const nuevo = await abrirConsulta(c.id, conflictos.length ? anotarConflictos(conflictos) : undefined); if (nuevo) navegar(`/expedientes/${nuevo}`) }}>Abrir expediente</button>
             <button type="button" className="boton mt-2 w-full" onClick={async () => { if (await descartarConsulta(c.id)) navegar('/consultas') }}>Archivar sin abrir</button>
+            {c.cita?.estado === 'confirmada' && <p className="mt-4 text-[13px] text-gris">Al abrirlo, la cita pasa a ser una tarea del expediente. Al archivar, su hora queda libre: avisa antes al cliente.</p>}
             <p className="mt-4 text-[13px] text-gris">Resumen ordenado con las respuestas del cliente. Nadie ha comprobado todavía los hechos.</p>
+          </div>
           </div>
         </aside>
       </div>

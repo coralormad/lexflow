@@ -20,6 +20,7 @@ export const CONSULTAS: Consulta[] = [
     tiene: ['mensajes', 'pagos'],
     nombre: 'Nerea Costa Lling',
     email: 'nerea.costa@example.com',
+    cita: null,
   },
 ]
 

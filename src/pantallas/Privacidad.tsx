@@ -6,7 +6,7 @@ import { DESPACHO } from '../datos/despacho'
 const APARTADOS = [
   {
     titulo: 'Qué se guarda',
-    parrafos: ['Solo lo que usted confirma al final del asistente: el nombre, el correo, el tipo de asunto, sus respuestas, su relato y los documentos que ha marcado. Si cierra antes de enviar, no se guarda nada en el despacho.', 'Si el despacho acepta la consulta, su nombre, su correo y el resumen pasan también a una ficha de cliente y a un expediente.'],
+    parrafos: ['Solo lo que usted confirma al final del asistente: el nombre, el correo, el tipo de asunto, sus respuestas, su relato, los documentos que ha marcado y la cita que pide, si la pide. Si cierra antes de enviar, no se guarda nada en el despacho.', 'Si el despacho acepta la consulta, su nombre, su correo y el resumen pasan también a una ficha de cliente y a un expediente.'],
   },
   {
     titulo: 'Para qué y quién lo ve',

@@ -23,6 +23,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Ficha con fuentes.** Debajo de cada dato que puede venir de un documento, la ficha dice de dónde sale: **con fuente**, **por revisar**, **en duda** o **sin fuente**. Un enlace lleva a la frase exacta. Si alguien cambia el dato a mano, pierde la fuente. «Con fuente» indica quién lo afirma, no que sea cierto.
 - **Buscador general.** Con **Buscar** o Ctrl + K, desde cualquier pantalla, encuentra expedientes, clientes, consultas y documentos. También busca dentro de los documentos leídos y enseña la página y el fragmento.
 - **Informe del expediente.** Situación, ficha, fechas, documentos que faltan y cronología, listo para imprimir o guardar en PDF. Las anotaciones internas quedan fuera salvo que se marquen.
+- **Pedir cita.** Al contar su caso en la web, el cliente puede proponer una hora libre. El abogado la confirma o la rechaza, y solo entonces ocupa la hora y sale en la Agenda. Sin IA y sin envíos automáticos: el aviso se abre preparado en su correo. No conoce los festivos.
 - **Agenda en el calendario.** Descarga las fechas en un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente.
 - **Tareas en Google Calendar** (opcional). Lleva las tareas pendientes a un calendario propio en la cuenta de Google de quien se conecta. Al marcarlas como hechas, desaparecen de él.
 - **Ficha de llamada.** Se escribe un nombre, un teléfono o una referencia y aparece en una pantalla el asunto, lo último que pasó, los documentos que faltan y las próximas fechas. Si quien llama puede ser la parte contraria, avisa y no enseña el asunto.
@@ -127,7 +128,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 158 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 168 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
