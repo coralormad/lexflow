@@ -1,7 +1,7 @@
 // Lee un documento con IA. El texto lo extrae este código; Claude solo propone datos y copia la cita.
 // La clave de Claude es un secreto del servidor (ANTHROPIC_API_KEY). Todo lo demás se hace con los permisos de quien llama.
-import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@1.25.0?target=deno&bundle'
-import { getDocumentProxy } from 'https://esm.sh/unpdf@3.1.0?target=deno'
+import Anthropic from 'https://esm.sh/@anthropic-ai/sdk@1.25.0?target=denonext&bundle'
+import { getDocumentProxy } from 'https://esm.sh/unpdf@3.1.0?target=denonext'
 
 const MODELO = 'claude-sonnet-5-6'
 /** Unas 60 páginas. Si hay más se avisa: nunca se recorta en silencio. */

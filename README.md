@@ -158,7 +158,7 @@ Se envían el título de la tarea, su fecha, la referencia y el responsable. El 
 1. En **Edge Functions**, publica `supabase/functions/leer-documento/index.ts` con el nombre `leer-documento` y apaga **Verify JWT with legacy secret**. La base de datos comprueba la sesión y los permisos.
 2. Guarda tu clave de la API de Claude como secreto `ANTHROPIC_API_KEY`, con un límite de gasto.
 3. Pon `VITE_LECTURA_IA=si` en `.env.local`.
-4. Pruébala con [`docs/ejemplos/decreto-ficticio.pdf`](docs/ejemplos/decreto-ficticio.pdf) en el expediente 2026/0031: contradice su cuantía e incluye un plazo sin fecha, que no debe calcularse.
+4. Pruébala con los cinco PDF ficticios de [`docs/ejemplos`](docs/ejemplos). [`esperado.json`](docs/ejemplos/esperado.json) dice en qué expediente subir cada uno, qué debe proponer y qué no. Uno lleva una orden oculta para la IA y otro, un plazo en días que no debe calcularse.
 
 El texto del documento y el nombre del cliente se envían a Anthropic. La aplicación lo avisa en pantalla.
 
