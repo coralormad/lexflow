@@ -20,6 +20,10 @@ const APARTADOS = [
     parrafos: ['La consulta se guarda en Supabase, en servidores de Irlanda. La web se publica con Vercel. Como cualquier proveedor de alojamiento, los dos pueden registrar datos técnicos de la visita, como la dirección IP.'],
   },
   {
+    titulo: 'Lectura de documentos con IA',
+    parrafos: ['Si está activada y quien usa el despacho pulsa «Leer con IA» en un documento de un expediente, el texto de ese documento y el nombre del cliente se envían a Anthropic, la empresa que ofrece la IA Claude. Claude propone datos para la ficha y una persona decide si los aprueba.', 'Si el despacho acepta su consulta, ese nombre puede ser el suyo. Su relato y sus respuestas no se envían.'],
+  },
+  {
     titulo: 'Google Calendar',
     parrafos: ['Si está activado y quien usa el despacho decide conectar su cuenta, se envían a Google las tareas pendientes: título, fecha, referencia del expediente y responsable. Las consultas de la web no se envían, aunque un título escrito a mano puede mencionar a alguien. LexFlow solo accede al calendario que crea y no guarda el permiso.'],
   },
