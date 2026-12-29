@@ -38,6 +38,9 @@ function leerPlazo(g: Grupos) {
   return `${n < 0 ? llano(g.cuanto!) : n} ${llano(g.unidad!)}`
 }
 
+/** Se escriben con mayúscula sin ser nombres propios de nadie. */
+const CORRIENTES = new Set(['usted', 'ustedes', 'pdf', 'iva', 'dni', 'nif', 'registro', 'propiedad', 'mercantil', 'juzgado', 'tribunal', 'hacienda', 'seguridad', 'social'])
+
 /** Igual que en `iniciar_correo`: ni notas internas ni lo que el cliente contó en la web. */
 const NO_SE_ENVIA = /^(Relato|Respuestas) del cliente/
 
@@ -91,10 +94,10 @@ export function comprobar(texto: string, origen: string): Comprobado {
   })).join('')
 
   const palabras = new Set(llana.match(/[\p{L}'-]+/gu))
-  const nombres = [...limpio.replace(/\[[^\]]*\]/g, ' ').matchAll(/(?<antes>^|.)\s*(?<nombre>(?<![\p{L}])\p{Lu}[\p{L}'-]{2,}(?:\s+\p{Lu}[\p{L}'-]{2,})*)/gmu)].flatMap((x) => {
+  const nombres = [...limpio.replace(/\[[^\]]*\]/g, ' ').matchAll(/(?<antes>^|.)[^\S\n]*(?<nombre>(?<![\p{L}])\p{Lu}[\p{L}'-]{2,}(?:\s+\p{Lu}[\p{L}'-]{2,})*)/gmu)].flatMap((x) => {
     // La primera palabra de una frase siempre lleva mayúscula.
     const partes = x.groups!.nombre!.split(/\s+/).slice(/^[.!?:¿¡«\n-]?$/.test(x.groups!.antes!) ? 1 : 0)
-    const ajenas = partes.filter((p) => !palabras.has(llano(p)) && !['usted', 'ustedes', 'pdf', 'iva', 'dni', 'nif'].includes(llano(p)))
+    const ajenas = partes.filter((p) => !palabras.has(llano(p)) && !CORRIENTES.has(llano(p)))
     return ajenas.length ? [ajenas.join(' ')] : []
   })
   return { texto: limpio, quitados: [...new Set(quitados)], nombres: [...new Set(nombres)] }

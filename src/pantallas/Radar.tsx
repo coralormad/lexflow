@@ -80,7 +80,7 @@ export function Radar() {
                       <summary className="w-fit cursor-pointer py-1 text-gris">Prioridad {prioridad}: ver cálculo</summary>
                       <ul className="mt-2 max-w-md">
                         {senales.map((s) => (
-                          <li key={s.tipo + s.texto} className="flex justify-between gap-6 border-t border-linea py-1.5">
+                          <li key={s.tipo + s.texto + s.evidencia} className="flex justify-between gap-6 border-t border-linea py-1.5">
                             <span>{s.regla}</span>
                             <span>+{s.puntos}</span>
                           </li>

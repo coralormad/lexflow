@@ -47,6 +47,9 @@ describe('comprobar un correo escrito con IA', () => {
     expect(huecos(r.texto)).toHaveLength(1)
   })
 
+  it('no avisa de la primera palabra de un párrafo ni de organismos corrientes', () => {
+    expect(comprobar('Necesitamos:\n\n- Últimas nóminas\n\nPor favor, tráigalas.\n\nPedro vendrá con la nota del Registro de la Propiedad de Valdeluna.', '').nombres).toEqual(['Valdeluna'])
+  })
   it('avisa de los nombres que no constan sin quitarlos', () => {
     const r = comprobar('Hemos hablado con Transportes Ribera y con Marta Olmedo. Mañana le llamamos.', ORIGEN)
     expect(r.nombres).toEqual(['Marta Olmedo'])
