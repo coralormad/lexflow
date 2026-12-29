@@ -5,6 +5,7 @@ import nucleo from '../migrations/20261229000000_nucleo.sql?raw'
 import lectura from '../migrations/20261229000200_lectura.sql?raw'
 import citas from '../migrations/20261229000300_citas.sql?raw'
 import google from '../migrations/20261229000400_google.sql?raw'
+import correos from '../migrations/20261229000500_correos.sql?raw'
 import instalar from '../instalar.sql?raw'
 import { CLIENTES, CONSULTAS, EXPEDIENTES } from '../../src/datos/demo'
 import { anadirDocumento } from '../../src/dominio/archivos'
@@ -72,6 +73,7 @@ beforeAll(async () => {
   await db.exec(lectura)
   await db.exec(citas)
   await db.exec(google)
+  await db.exec(correos)
   await db.exec(`
     insert into auth.users values ('${ANA}'), ('${BLAS}'), ('${SIN_PERFIL}');
     insert into despachos (id, nombre, fecha_simulada, recibe_consultas) values ('${A}', 'A', '2027-02-08', true), ('${B}', 'B', null, false);
@@ -397,4 +399,49 @@ describe('Instalación', () => {
       db = previa
     }
   }, 30_000)
+})
+
+describe('correos con IA', () => {
+  const pedir = async (u: string | null, expediente: string) =>
+    (await como(u, 'select iniciar_correo($1) as r', [expediente])).rows[0]!.r as { uso: string; datos: Record<string, unknown> }
+
+  it('solo da lo necesario: sin datos de contacto, notas internas ni lo que contó el cliente', async () => {
+    const cliente = String((await como(ANA, `insert into clientes (tipo, nombre, nif, email, telefono, notas) values ('persona', 'Nora', '12345678Z', 'nora@example.com', '600111222', 'secreto') returning id`)).rows[0]!.id)
+    const e = await crearExpediente(ANA, cliente)
+    for (const t of ['Nota: aceptaría menos', 'Relato del cliente: «me deben dinero»', 'Respuestas del cliente. ¿Urge? Sí.', 'Demanda presentada'])
+      await como(ANA, `insert into actuaciones (expediente_id, fecha, texto) values ($1, '2027-02-01', $2)`, [e.id, t])
+    await como(ANA, `insert into documentos_requeridos (expediente_id, nombre) values ($1, 'Contrato')`, [e.id])
+    const { datos } = await pedir(ANA, String(e.id))
+    expect(datos).toMatchObject({ hoy: '2027-02-08', documentos_que_faltan: ['Contrato'], documentos_recibidos: [] })
+    expect((datos.novedades as { texto: string }[]).map((n) => n.texto)).toContain('Demanda presentada')
+    expect(JSON.stringify(datos)).not.toMatch(/12345678Z|nora@|600111222|secreto|aceptaría|me deben|Urge/)
+  })
+
+  it('otro despacho no puede pedirlo, verlo ni cerrarlo', async () => {
+    const e = await crearExpediente(ANA, clienteA)
+    await expect(pedir(BLAS, String(e.id))).rejects.toMatchObject({ code: 'LX404' })
+    await expect(pedir(SIN_PERFIL, String(e.id))).rejects.toMatchObject({ code: 'LX404' })
+    await expect(pedir(null, String(e.id))).rejects.toMatchObject({ code: '42501' })
+    const { uso } = await pedir(ANA, String(e.id))
+    const ver = async (u: string) => (await como(u, 'select terminada_en, tokens_salida from lecturas where id = $1', [uso])).rows
+    await como(BLAS, `select cerrar_correo($1, 'm', 1, 9)`, [uso])
+    expect(await ver(BLAS)).toEqual([])
+    expect((await ver(ANA))[0]!.terminada_en).toBeNull()
+    await como(ANA, `select cerrar_correo($1, 'm', 1, 9)`, [uso])
+    expect((await ver(ANA))[0]!.tokens_salida).toBe(9)
+  })
+
+  it('no sirve para guardar una lectura', async () => {
+    const e = await crearExpediente(ANA, clienteA)
+    const { uso } = await pedir(ANA, String(e.id))
+    await expect(terminar(ANA, uso, [])).rejects.toMatchObject({ code: 'LX409' })
+  })
+
+  it('comparte el límite de 20 por hora con la lectura', async () => {
+    const e = await crearExpediente(BLAS, clienteB)
+    const usadas = Number((await como(BLAS, `select count(*) as n from lecturas where iniciada_en > now() - interval '1 hour'`)).rows[0]!.n)
+    for (let i = usadas; i < 20; i++) await pedir(BLAS, String(e.id))
+    await expect(pedir(BLAS, String(e.id))).rejects.toMatchObject({ code: 'LX429' })
+    await expect(iniciar(BLAS, await crearLeible(BLAS, String(e.id), B))).rejects.toMatchObject({ code: 'LX429' })
+  })
 })

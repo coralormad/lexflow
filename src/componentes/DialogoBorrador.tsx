@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { huecos } from '../dominio/plantillas'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { ElegirCorreo, EnlaceCorreo } from './EnlaceCorreo'
+import { EscribirConIA } from './EscribirConIA'
 
 export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expediente; alCerrar: () => void }) {
   const { aprobarBorrador, marcarEnviado, aviso: fallo } = useEstado()
@@ -18,6 +20,7 @@ export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expedien
   if (!borrador) return null
   const { aprobado, asunto } = borrador
   const { cliente } = expediente
+  const quedan = huecos(texto).length > 0
 
   const copiar = async () => {
     try {
@@ -47,11 +50,12 @@ export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expedien
           <dt className="text-gris">Asunto</dt>
           <dd>{asunto}</dd>
         </dl>
+        {!aprobado && <div className="mt-5"><EscribirConIA expediente={expediente} proposito="Pedir al cliente los documentos que faltan" asuntoFijo actual={{ asunto, cuerpo: texto }} alEscribir={(c) => { setTexto(c.cuerpo); setAviso('') }} /></div>}
         <label htmlFor="mensaje" className="mt-5 block font-medium">
           Mensaje
         </label>
         <textarea id="mensaje" className="campo mt-2 resize-y leading-relaxed" rows={11} maxLength={8000} value={texto} readOnly={aprobado} onChange={(e) => setTexto(e.target.value)} />
-        <p className="mt-2 text-[13px] text-gris">Texto preparado sin IA para esta demostración. Revísalo antes de aprobarlo.</p>
+        <p className="mt-2 text-[13px] text-gris">{quedan ? 'Completa los [COMPLETAR] antes de aprobarlo.' : 'Revísalo antes de aprobarlo.'}</p>
         <p role="status" className="mt-2 min-h-6 text-[14px] text-ok">{aviso}</p>
         {fallo && <p role="alert" className="text-alerta">{fallo}</p>}
         {aprobado && cliente.email && <ElegirCorreo id="correo-borrador" />}
@@ -68,7 +72,7 @@ export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expedien
               </button>
             </>
           ) : (
-            <button type="button" className="boton boton-lleno" disabled={!texto.trim()} onClick={() => aprobarBorrador(expediente.id, texto)}>
+            <button type="button" className="boton boton-lleno" disabled={!texto.trim() || quedan} onClick={() => aprobarBorrador(expediente.id, texto)}>
               Aprobar borrador
             </button>
           )}

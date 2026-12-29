@@ -6,6 +6,7 @@ import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { Campo, enfocarError, Selector, Texto } from './Campo'
 import { ElegirCorreo, EnlaceCorreo } from './EnlaceCorreo'
+import { EscribirConIA } from './EscribirConIA'
 
 const LARGO = 8000
 
@@ -60,7 +61,7 @@ export function Redactar({ expediente: e, alCerrar }: { expediente: Expediente; 
     <dialog ref={dialogo} className="dialogo" aria-labelledby="titulo-redactar" onClose={alCerrar} onCancel={(ev) => { if (guardando) ev.preventDefault() }}>
       <div className="bg-marino px-6 py-7 sm:px-8">
         <h2 id="titulo-redactar" className="text-[32px] leading-tight text-crema">Redactar</h2>
-        <p className="mt-2 text-crema/85">Una plantilla con los datos de la ficha, sin IA. Revísala: LexFlow no envía ni presenta nada.</p>
+        <p className="mt-2 text-crema/85">Una plantilla con los datos de la ficha. Revísala: LexFlow no envía ni presenta nada.</p>
       </div>
       <form noValidate className="space-y-5 p-6 sm:p-8" onSubmit={(ev) => { ev.preventDefault(); void guardar(ev.currentTarget) }}>
         <Selector id="plantilla" etiqueta="Plantilla" value={id} onChange={(ev) => { setId(ev.target.value); setAviso(''); setError({}) }}>
@@ -73,6 +74,7 @@ export function Redactar({ expediente: e, alCerrar }: { expediente: Expediente; 
             <ul className="mt-1 space-y-1">{dudas.map((s) => <li key={s.texto + s.evidencia}>{s.evidencia}</li>)}</ul>
           </div>
         )}
+        {correo && <EscribirConIA key={id} expediente={e} proposito={plantilla.nombre} actual={t} alEscribir={cambiar} />}
         <Campo id="asunto" etiqueta={correo ? 'Asunto' : 'Título'} maxLength={180} autoComplete="off" value={t.asunto} error={error.asunto} onChange={(ev) => cambiar({ asunto: ev.target.value })} />
         <Texto id="cuerpo" etiqueta="Texto" rows={13} maxLength={LARGO} value={t.cuerpo} error={error.cuerpo} onChange={(ev) => cambiar({ cuerpo: ev.target.value })} />
         <p className={quedan ? 'font-medium text-aviso' : 'text-ok'}>{quedan ? `${quedan === 1 ? 'Queda 1 dato' : `Quedan ${quedan} datos`} por completar: busca [COMPLETAR].` : 'No quedan datos por completar.'}</p>

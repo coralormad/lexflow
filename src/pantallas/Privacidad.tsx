@@ -24,6 +24,10 @@ const APARTADOS = [
     parrafos: ['Si está activada y quien usa el despacho pulsa «Leer con IA» en un documento de un expediente, el texto de ese documento y el nombre del cliente se envían a Anthropic, la empresa que ofrece la IA Claude. Claude propone datos para la ficha y una persona decide si los aprueba.', 'Si el despacho acepta su consulta, ese nombre puede ser el suyo. Su relato y sus respuestas no se envían.'],
   },
   {
+    titulo: 'Correos escritos con IA',
+    parrafos: ['Si está activado y quien usa el despacho pulsa «Escribir con IA», se envían a Anthropic la indicación que escriba, el texto que ya tenga el correo, que puede incluir el nombre del cliente, y los datos del expediente: título, fase, ficha, documentos pedidos y novedades. No se envían su NIF, su teléfono, su correo, las notas internas, ni el relato y las respuestas de su consulta.', 'La IA solo propone el texto. Una persona lo revisa y lo envía desde su propio correo.'],
+  },
+  {
     titulo: 'Google Calendar',
     parrafos: ['Si está activado y quien usa el despacho decide conectar su cuenta, se envían a Google las tareas pendientes: título, fecha, referencia del expediente y responsable. Un título escrito a mano puede mencionar a alguien.', 'Si pide cita y el despacho la confirma con su cuenta conectada, Google recibe también su nombre, su correo y la hora, y le envía una invitación. Su relato y sus respuestas no se envían.', 'LexFlow solo accede a los calendarios que crea. El permiso se guarda cifrado hasta que el despacho se desconecta.'],
   },

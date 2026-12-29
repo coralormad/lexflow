@@ -19,7 +19,7 @@ const oHueco = (valor: string | null, que: string) => valor || hueco(que)
 export const huecos = (texto: string) => texto.match(/\[COMPLETAR: [^\]]*\]/g) ?? []
 
 const lista = (nombres: string[]) => nombres.map((n) => `- ${n}`).join('\n')
-const carta = (e: Expediente, parrafos: string[]) => `Hola, ${e.cliente.contacto}:\n\n${parrafos.filter(Boolean).join('\n\n')}\n\nUn saludo,\n${e.responsable}`
+export const carta = (e: Expediente, parrafos: string[]) => `Hola, ${e.cliente.contacto}:\n\n${parrafos.filter(Boolean).join('\n\n')}\n\nUn saludo,\n${e.responsable}`
 const cliente = (e: Expediente) => `${e.cliente.nombre}${e.cliente.nif ? `, con NIF ${e.cliente.nif}` : ''}`
 
 export const PLANTILLAS: Plantilla[] = [

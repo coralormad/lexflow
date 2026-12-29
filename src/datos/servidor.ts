@@ -75,6 +75,17 @@ export async function leerDocumento(documento: string) {
   throw new Fallo(DE_LECTURA.includes(motivo) ? motivo : 'otro', error.message)
 }
 
+/** Usa la misma clave de Claude que la lectura. Se enciende aparte. */
+export const CORREO_IA_ACTIVO = import.meta.env.VITE_CORREO_IA === 'si'
+
+/** Devuelve una propuesta sin guardarla. */
+export async function escribirCorreo(expediente: string, peticion: { proposito: string; indicacion: string; actual: string }) {
+  const { data, error } = await supabase.functions.invoke('escribir-correo', { body: { expediente, ...peticion } })
+  if (!error) return data as { asunto: string; cuerpo: string }
+  const { motivo } = error instanceof FunctionsHttpError ? await (error.context as Response).json().catch(() => ({})) : {}
+  throw new Fallo(DE_LECTURA.includes(motivo) ? motivo : 'otro', error.message)
+}
+
 export async function enlaceArchivo(ruta: string) {
   const { data, error } = await almacen.createSignedUrl(ruta, 60)
   if (error) throw new Fallo('otro', error.message)

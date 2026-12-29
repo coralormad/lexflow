@@ -54,6 +54,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
 | Radar, fuentes de la ficha, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Real: activada en la web publicada, con un máximo de 20 lecturas por hora y un límite de gasto mensual. Probada con cinco PDF ficticios ([resultados](#prueba-de-la-lectura-con-ia)) |
+| Correos escritos con IA | Programados, sin activar en la web publicada. Probados con respuestas imitadas y con un solo correo real (2 segundos, unos 0,005 $): faltan los casos difíciles |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
 | Descarga de la agenda | Una copia del momento, que no se actualiza sola. Probado el formato del archivo, no su importación en cada calendario |
@@ -73,7 +74,7 @@ src/datos         Datos ficticios y única puerta de entrada a Supabase
 src/pantallas     Una pantalla por archivo
 src/componentes   Piezas compartidas
 supabase/migrations   Tablas, permisos y funciones
-supabase/functions    Lectura con IA y conexión con Google (servidor)
+supabase/functions    Lectura y correos con IA, y conexión con Google (servidor)
 supabase/tests        Pruebas de permisos entre dos despachos
 ```
 
@@ -85,6 +86,8 @@ supabase/tests        Pruebas de permisos entre dos despachos
 - **No calcula plazos procesales.** Un error ahí tiene consecuencias graves: la fecha la escribe el abogado, también la de las tareas que propone un documento.
 - **Clientes y expedientes no se borran.** Los expedientes se cierran, y la cronología no se puede reescribir. Un vencimiento cumplido o una fecha cambiada dejan escrita la fecha anterior.
 - **Dos personas no se pisan el trabajo.** Si alguien cambió el expediente antes, se avisa y se muestra la última versión.
+
+- **La IA escribe correos, pero no decide qué es cierto.** El código quita las fechas, los plazos, las cifras y las citas legales que no constan, y avisa de los nombres que no reconoce. No detecta una frase falsa hecha con datos verdaderos: por eso se revisa entera. No recibe el NIF, los datos de contacto, las notas internas ni lo que el cliente contó en la web.
 
 ### Seguridad
 
@@ -117,7 +120,7 @@ Es una muestra pequeña, con documentos cortos y escritos para esta prueba: no d
 |---|---|
 | **Claude Code** (Claude, de Anthropic) | Plan, programación, pruebas, revisión de las pantallas con datos extremos y documentación. El alcance y el diseño se aprobaron antes de programar cada parte |
 | **Higgsfield** | Las seis fotografías de la portada. Son imágenes generadas, no fotografías reales |
-| **Claude Sonnet 5.6** (API) | Lectura de documentos dentro de la aplicación |
+| **Claude Sonnet 5.6** (API) | Lectura de documentos y propuesta de correos dentro de la aplicación |
 
 ## Qué mejoraría
 
@@ -144,7 +147,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 203 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 241 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
@@ -182,5 +185,7 @@ Mientras el proyecto de Google esté en modo **Prueba**, solo pueden conectar la
 4. Pruébala con los cinco PDF ficticios de [`docs/ejemplos`](docs/ejemplos). [`esperado.json`](docs/ejemplos/esperado.json) dice en qué expediente subir cada uno, qué debe proponer y qué no. Uno lleva una orden oculta para la IA y otro, un plazo en días que no debe calcularse.
 
 El texto del documento y el nombre del cliente se envían a Anthropic. La aplicación lo avisa en pantalla.
+
+**Correos con IA.** Usan la misma clave y comparten el máximo de 20 usos por hora. Aplica la migración `20261229000500_correos.sql`, publica `supabase/functions/escribir-correo/index.ts` con el nombre `escribir-correo`, también con **Verify JWT** apagado, y pon `VITE_CORREO_IA=si`. Sin esa variable, el botón no aparece.
 
 </details>
