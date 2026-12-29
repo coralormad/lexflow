@@ -4,7 +4,11 @@ import { fechaLarga } from './formato'
 export interface Hueco { fecha: string; hora: string }
 
 /** Pedir no reserva la hora: solo la ocupa la cita que confirma el despacho. */
-export interface Cita extends Hueco { estado: 'pedida' | 'confirmada' | 'rechazada' }
+export interface Cita extends Hueco {
+  estado: 'pedida' | 'confirmada' | 'rechazada'
+  /** El cliente tiene en su correo una invitación de Google que sigue en pie. */
+  invitada: boolean
+}
 
 /** «miércoles, 10 de febrero, a las 10:00» */
 export const textoCita = (c: Hueco) => `${fechaLarga(c.fecha)}, a las ${c.hora}`

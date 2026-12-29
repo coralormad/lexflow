@@ -12,7 +12,7 @@ const APARTADOS = [
     titulo: 'Para qué y quién lo ve',
     parrafos: [
       'Para enseñar cómo recibe un despacho una consulta. La ve quien entra con la cuenta de demostración, incluidas las personas que evalúan el proyecto.',
-      'No se envían correos, no se usa para publicidad y ninguna IA lee su consulta.',
+      'LexFlow no envía correos por su cuenta, no se usa para publicidad y ninguna IA lee su consulta.',
     ],
   },
   {
@@ -25,7 +25,7 @@ const APARTADOS = [
   },
   {
     titulo: 'Google Calendar',
-    parrafos: ['Si está activado y quien usa el despacho decide conectar su cuenta, se envían a Google las tareas pendientes: título, fecha, referencia del expediente y responsable. Las consultas de la web no se envían, aunque un título escrito a mano puede mencionar a alguien. LexFlow solo accede al calendario que crea y no guarda el permiso.'],
+    parrafos: ['Si está activado y quien usa el despacho decide conectar su cuenta, se envían a Google las tareas pendientes: título, fecha, referencia del expediente y responsable. Un título escrito a mano puede mencionar a alguien.', 'Si pide cita y el despacho la confirma con su cuenta conectada, Google recibe también su nombre, su correo y la hora, y le envía una invitación. Su relato y sus respuestas no se envían.', 'LexFlow solo accede a los calendarios que crea. El permiso se guarda cifrado hasta que el despacho se desconecta.'],
   },
   {
     titulo: 'Cuánto tiempo',
@@ -33,7 +33,7 @@ const APARTADOS = [
   },
   {
     titulo: 'En su navegador',
-    parrafos: ['No hay cookies de publicidad ni de medición. Se recuerda si ya ha visto el aviso del asistente, hasta que cierra la pestaña. Quien entra con la cuenta del despacho también guarda su sesión, hasta que pulsa Salir. Si conecta Google Calendar, el navegador recuerda qué calendario creó LexFlow, y la biblioteca de Google que abre su ventana puede usar sus propias cookies.'],
+    parrafos: ['No hay cookies de publicidad ni de medición. Se recuerda si ya ha visto el aviso del asistente, hasta que cierra la pestaña. Quien entra con la cuenta del despacho también guarda su sesión, hasta que pulsa Salir. Si conecta Google Calendar, la biblioteca de Google que abre su ventana puede usar sus propias cookies.'],
   },
 ]
 

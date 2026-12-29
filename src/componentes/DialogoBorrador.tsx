@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
+import { ElegirCorreo, EnlaceCorreo } from './EnlaceCorreo'
 
 export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expediente; alCerrar: () => void }) {
   const { aprobarBorrador, marcarEnviado, aviso: fallo } = useEstado()
@@ -17,7 +18,6 @@ export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expedien
   if (!borrador) return null
   const { aprobado, asunto } = borrador
   const { cliente } = expediente
-  const correo = `mailto:${cliente.email}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(texto.replaceAll('\n', '\r\n'))}`
 
   const copiar = async () => {
     try {
@@ -54,6 +54,7 @@ export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expedien
         <p className="mt-2 text-[13px] text-gris">Texto preparado sin IA para esta demostración. Revísalo antes de aprobarlo.</p>
         <p role="status" className="mt-2 min-h-6 text-[14px] text-ok">{aviso}</p>
         {fallo && <p role="alert" className="text-alerta">{fallo}</p>}
+        {aprobado && cliente.email && <ElegirCorreo id="correo-borrador" />}
         <div className="mt-2 flex flex-wrap justify-end gap-2">
           <button type="button" className="boton boton-discreto mr-auto" onClick={() => dialogo.current?.close()}>
             Cerrar
@@ -61,7 +62,7 @@ export function DialogoBorrador({ expediente, alCerrar }: { expediente: Expedien
           {aprobado ? (
             <>
               <button type="button" className="boton" onClick={copiar}>Copiar texto</button>
-              {cliente.email && <a className="boton" href={correo}>Abrir en el correo</a>}
+              {cliente.email && <EnlaceCorreo className="boton" para={cliente.email} asunto={asunto} texto={texto}>Abrir en el correo</EnlaceCorreo>}
               <button type="button" className="boton boton-lleno" onClick={() => { dialogo.current?.close(); marcarEnviado(expediente.id) }}>
                 Ya lo he enviado
               </button>

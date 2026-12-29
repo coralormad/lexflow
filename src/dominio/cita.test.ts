@@ -4,7 +4,7 @@ import { agruparHuecos, correoCita, proximasCitas, textoCita, type Cita } from '
 import { abrirExpediente } from './consulta'
 import { eventosDeTareas } from './google'
 
-const cita: Cita = { fecha: '2027-02-10', hora: '10:00', estado: 'confirmada' }
+const cita: Cita = { fecha: '2027-02-10', hora: '10:00', invitada: false, estado: 'confirmada' }
 const con = (c: Cita | null, id = 'c1') => ({ ...CONSULTAS[0]!, id, cita: c })
 const abrir = (c: Cita | null) => abrirExpediente(con(c), CLIENTES[0]!, HOY, 'Clara Montalbán')
 

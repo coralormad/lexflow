@@ -93,13 +93,25 @@ export function Portada() {
           </div>
         </section>
 
-        <section id="despacho" className="ancla relative -mt-7 rounded-t-bloque bg-papel">
-          <div className="contenedor py-24 lg:py-36">
-            <Aparece>
-              <p className="max-w-[24ch] font-serif text-[clamp(32px,4.4vw,64px)] leading-[1.16] tracking-[-0.02em] text-balance text-marino lg:ml-[16.6%]">
-                Primero escuchamos. Después le decimos qué puede pasar, cuánto puede costar y qué haríamos nosotros.
-              </p>
-            </Aparece>
+        <section id="despacho" className="ancla relative -mt-7 rounded-t-bloque bg-papel pt-3">
+          <div className="marco pb-3">
+            <div className="rounded-bloque bg-crema px-5 py-16 text-marino sm:px-9 lg:px-16 lg:py-24">
+              <div className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end">
+                <h2 className="max-w-[16ch] text-[clamp(34px,4.4vw,64px)] leading-[1.1] tracking-[-0.02em]">Un despacho pequeño, por elección</h2>
+                <p className="max-w-[46ch] text-[17px] leading-relaxed">Llevamos pocos asuntos a la vez para conocer bien cada uno: sus documentos, sus fechas y las personas que hay detrás.</p>
+              </div>
+              <div className="mt-12 grid gap-x-[7%] gap-y-12 lg:mt-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
+                <dl className="flex flex-col justify-between">
+                  {CIFRAS.map((c) => (
+                    <div key={c.nombre} className="flex items-start justify-between gap-6 border-t border-marino/25 pt-5 pb-10 last:pb-0">
+                      <dt className="order-2 pt-1.5 text-right">{c.nombre}</dt>
+                      <dd className="text-[clamp(48px,4.2vw,64px)] leading-none whitespace-nowrap"><Cifra valor={c.valor} sufijo={c.sufijo} /></dd>
+                    </div>
+                  ))}
+                </dl>
+                <Imagen src="/fotos/consulta.webp" ancho={1600} alto={1066} alt="Una abogada escucha a un cliente en la sala de reuniones, bajo un relieve griego" className="aspect-[4/3] rounded-bloque lg:aspect-[16/10]" />
+              </div>
+            </div>
           </div>
         </section>
 
@@ -120,23 +132,6 @@ export function Portada() {
               </li>
             ))}
           </ul>
-        </section>
-
-        <section className="marco pb-3" aria-label="El despacho en cifras">
-          <div className="rounded-bloque bg-marino px-5 py-16 text-white sm:px-9 lg:px-16 lg:py-24">
-            <h2 className="max-w-[30ch] text-[clamp(28px,2.9vw,42px)] leading-[1.2] text-white lg:ml-[31%]">Experiencia, método y una sola persona al frente de su asunto.</h2>
-            <div className="mt-14 grid gap-x-[7%] gap-y-14 lg:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
-              <dl className="flex flex-col justify-between">
-                {CIFRAS.map((c) => (
-                  <div key={c.nombre} className="flex items-start justify-between gap-6 border-t border-white/50 pt-5 pb-14 last:pb-0 lg:pb-24">
-                    <dt className="order-2 pt-1.5 text-right">{c.nombre}</dt>
-                    <dd className="text-[clamp(48px,4.2vw,64px)] leading-none whitespace-nowrap"><Cifra valor={c.valor} sufijo={c.sufijo} /></dd>
-                  </div>
-                ))}
-              </dl>
-              <Imagen src="/fotos/consulta.webp" ancho={1600} alto={1066} alt="Una abogada escucha a un cliente en la sala de reuniones, bajo un relieve griego" className="aspect-[4/3] rounded-bloque lg:aspect-[16/10]" />
-            </div>
-          </div>
         </section>
 
         <section id="metodo" className="ancla marco py-20 lg:py-32">

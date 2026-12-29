@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { HOY } from './datos/demo'
+import { enviarInvitacion, ErrorGoogle, type MotivoGoogle } from './datos/google'
 import * as servidor from './datos/servidor'
 import { anadirDocumento, leerArchivo, type NuevoDocumento } from './dominio/archivos'
 import { abrirExpediente } from './dominio/consulta'
@@ -24,6 +25,8 @@ interface Estado extends servidor.Datos {
   abrirConsulta: (id: string, nota?: string) => Promise<string | null>
   descartarConsulta: (id: string) => Promise<boolean>
   responderCita: (consulta: string, aceptar: boolean) => Promise<boolean>
+  /** Pone la invitación de Google de acuerdo con la cita: la envía o la retira. */
+  invitarCita: (consulta: string) => Promise<void>
   ultimaRevision: string | null
   /** Una tarea necesita `vence`: la fecha la elige el abogado. */
   aprobar: (expediente: string, documento: string, extraccion: string, cambios?: { valor?: string; vence?: string }) => void
@@ -51,6 +54,15 @@ const AVISOS: Record<servidor.MotivoFallo, string> = {
   largo: 'El documento es demasiado largo para leerlo de una vez. Sube por separado la parte que te interesa.',
   ilegible: 'No se ha podido abrir el PDF. Puede estar dañado o tener contraseña.',
   ia: 'La lectura con IA no ha respondido bien. Vuelve a intentarlo en unos minutos.',
+}
+
+const AVISOS_INVITACION: Partial<Record<MotivoGoogle, string>> = {
+  caducado: 'La cita está guardada, pero la conexión con Google ha caducado. Conéctala en la Agenda y vuelve aquí.',
+  sin_conexion: 'La cita está guardada, pero falta la conexión con Google. Conéctala en la Agenda y vuelve aquí.',
+  sin_configurar: 'La cita está guardada, pero falta configurar Google en el servidor.',
+  limite: 'La cita está guardada, pero Google no admite más invitaciones por ahora. Inténtalo más tarde.',
+  tarde: 'La cita está guardada, pero Google no ha respondido a tiempo. Vuelve a intentarlo.',
+  perdida: 'La invitación no está en la cuenta de Google conectada y no se ha podido retirar. Avisa al cliente por correo.',
 }
 
 const AVISOS_LECTURA: Partial<typeof AVISOS> = {
@@ -195,6 +207,20 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
           await servidor.responderCita(id, aceptar)
           return { ...datos, consultas: consultas.map((c) => (c.id === id && c.cita ? { ...c, cita: { ...c.cita, estado: aceptar ? 'confirmada' : 'rechazada' } } : c)) }
         }),
+      invitarCita: async (id) => {
+        setAviso('')
+        let invitada: boolean | null = null
+        let motivo: MotivoGoogle | null = null
+        try {
+          invitada = await enviarInvitacion(id)
+        } catch (e) {
+          motivo = e instanceof ErrorGoogle ? e.motivo : 'otro'
+          if (motivo === 'perdida') invitada = false
+        }
+        while (ocupado.current) await new Promise((seguir) => setTimeout(seguir, 100))
+        if (invitada !== null) setDatos((d) => d && { ...d, consultas: d.consultas.map((c) => (c.id === id && c.cita ? { ...c, cita: { ...c.cita, invitada } } : c)) })
+        if (motivo) setAviso(AVISOS_INVITACION[motivo] ?? 'La cita está guardada, pero no se ha podido avisar con Google. Vuelve a intentarlo.')
+      },
       ultimaRevision: previo?.clave ?? null,
       aprobar: (e, d, x, cambios) => void revisar(e, d, x, { estado: 'aprobada', ...cambios }),
       descartar: (e, d, x) => void revisar(e, d, x, { estado: 'descartada' }),

@@ -22,7 +22,7 @@ begin
   set local role authenticated;
   insert into public.clientes (id, tipo, nombre) values (cb, 'persona', 'Cliente de prueba B');
 
-  foreach t in array array['clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'consultas', 'lecturas', 'perfiles'] loop
+  foreach t in array array['clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'consultas', 'lecturas', 'invitaciones', 'perfiles'] loop
     execute format('select count(*) from public.%I where despacho_id <> $1', t) into n using db;
     hechas := hechas + 1;
     if n > 0 then fallos := fallos || format(' B ve %s filas ajenas en %s;', n, t); end if;

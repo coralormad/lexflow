@@ -51,7 +51,9 @@ export function PantallaConsulta() {
   if (!c) return <NoEncontrado />
   const r = resumir(c)
   const { cliente, existia } = clienteDeConsulta(c, clientes)
-  const porResponder = c.cita?.estado === 'pedida'
+  const invitada = Boolean(c.cita?.invitada)
+  const porRetirar = invitada && c.cita?.estado === 'rechazada'
+  const porResponder = c.cita?.estado === 'pedida' || porRetirar
   const conflictos = buscarConflictos(cliente, '', clientes, expedientes)
 
   return (
@@ -69,10 +71,10 @@ export function PantallaConsulta() {
             <p className="mt-3">Al abrir el expediente se crean la ficha, la lista de documentos y un borrador para pedirlos. No se envía nada.</p>
             <p className="mt-3 wrap-anywhere">{existia ? <>Se vinculará a la ficha de <Link to={`/clientes/${cliente.id}`} className="enlace">{cliente.nombre}</Link>, que usa el mismo correo. Comprueba que es la misma persona.</> : 'También se creará su ficha de cliente.'}</p>
             {conflictos.length > 0 && <div className="-mx-2 mt-4"><AvisoConflicto conflictos={conflictos} /></div>}
-            {porResponder && <p className="mt-3 font-medium text-aviso">Responde antes a la cita que pide.</p>}
+            {porResponder && <p className="mt-3 font-medium text-aviso">{porRetirar ? 'Retira antes la invitación de la cita.' : 'Responde antes a la cita que pide.'}</p>}
             <button type="button" className={`boton mt-5 w-full ${porResponder ? '' : 'boton-lleno'}`} disabled={porResponder} onClick={async () => { const nuevo = await abrirConsulta(c.id, conflictos.length ? anotarConflictos(conflictos) : undefined); if (nuevo) navegar(`/expedientes/${nuevo}`) }}>Abrir expediente</button>
-            <button type="button" className="boton mt-2 w-full" onClick={async () => { if (await descartarConsulta(c.id)) navegar('/consultas') }}>Archivar sin abrir</button>
-            {c.cita?.estado === 'confirmada' && <p className="mt-4 text-[13px] text-gris">Al abrirlo, la cita pasa a ser una tarea del expediente. Al archivar, su hora queda libre: avisa antes al cliente.</p>}
+            <button type="button" className="boton mt-2 w-full" disabled={invitada} onClick={async () => { if (await descartarConsulta(c.id)) navegar('/consultas') }}>Archivar sin abrir</button>
+            {c.cita?.estado === 'confirmada' && <p className="mt-4 text-[13px] text-gris">Al abrirlo, la cita pasa a ser una tarea del expediente. {invitada ? 'Para archivar, cancela antes la cita: el cliente tiene la invitación.' : 'Al archivar, su hora queda libre: avisa antes al cliente.'}</p>}
             <p className="mt-4 text-[13px] text-gris">Resumen ordenado con las respuestas del cliente. Nadie ha comprobado todavía los hechos.</p>
           </div>
           </div>

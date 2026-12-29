@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { conectado, conectar, desconectar, enviarTareas, ErrorGoogle, prepararGoogle, type MotivoGoogle } from '../datos/google'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { conectar, conexionGoogle, desconectar, enviarTareas, ErrorGoogle, prepararGoogle, type MotivoGoogle } from '../datos/google'
 import { eventosDeTareas } from '../dominio/google'
 import type { Expediente } from '../dominio/tipos'
+
+/** Indefinido hasta que responde el servidor. */
+export const useGoogle = () => useSyncExternalStore(conexionGoogle.escuchar, conexionGoogle.leer)
 
 const FALLOS: Record<MotivoGoogle, string> = {
   cancelado: 'No se ha conectado: se ha cerrado la ventana o no se ha dado el permiso.',
@@ -9,15 +12,20 @@ const FALLOS: Record<MotivoGoogle, string> = {
   permiso: 'Falta el permiso del calendario. Vuelve a conectar y marca su casilla.',
   caducado: 'La conexión con Google ha caducado. Vuelve a conectar para seguir sincronizando.',
   limite: 'Google pide esperar un poco. Lo ya enviado se conserva: vuelve a sincronizar en unos minutos.',
-  tarde: 'La conexión no ha respondido a tiempo. Vuelve a pulsar «Sincronizar ahora»; si se repite, recarga la página y conecta otra vez.',
+  tarde: 'La conexión no ha respondido a tiempo. Vuelve a pulsar «Sincronizar tareas»; si se repite, recarga la página y conecta otra vez.',
+  repetir: 'Google pide confirmarlo otra vez. Pulsa de nuevo «Continuar con Google».',
+  sin_conexion: 'La conexión con Google ya no está guardada. Vuelve a conectar.',
+  sin_configurar: 'Falta configurar Google en el servidor. Los pasos están en el README.',
+  perdida: 'Ese calendario ya no está en la cuenta conectada.',
   otro: 'No se ha podido sincronizar con Google. Comprueba la conexión y vuelve a intentarlo.',
 }
 
-type Fase = 'inicio' | 'explicacion' | 'trabajando' | 'conectado'
+type Fase = 'reposo' | 'explicacion' | 'trabajando'
 
-/** En un solo sentido, de LexFlow a Google. Con la Agenda abierta y mientras dura la conexión, cada cambio de tareas se envía solo. */
+/** En un solo sentido, de LexFlow a Google. Con la Agenda abierta, cada cambio de tareas se envía solo. */
 export function GoogleCalendar({ expedientes }: { expedientes: Expediente[] }) {
-  const [fase, setFase] = useState<Fase>(() => (conectado() ? 'conectado' : 'inicio'))
+  const conectado = useGoogle()
+  const [fase, setFase] = useState<Fase>('reposo')
   const [listo, setListo] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
@@ -30,7 +38,8 @@ export function GoogleCalendar({ expedientes }: { expedientes: Expediente[] }) {
   const fallar = (e: unknown) => {
     setMensaje('')
     setError(FALLOS[e instanceof ErrorGoogle ? e.motivo : 'otro'])
-    setFase(conectado() ? 'conectado' : 'explicacion')
+    setFase(conexionGoogle.leer() ? 'reposo' : 'explicacion')
+    if (!listo) prepararGoogle().then(() => setListo(true), () => {})
   }
 
   const enviar = async () => {
@@ -44,17 +53,17 @@ export function GoogleCalendar({ expedientes }: { expedientes: Expediente[] }) {
       if (mio !== turno.current) return
       const cambios = [nuevas && `añadidas ${nuevas}`, cambiadas && `actualizadas ${cambiadas}`, quitadas && `quitadas ${quitadas}`].filter(Boolean).join(', ')
       setMensaje(`Calendario «LexFlow: tareas» al día${cambios ? `: ${cambios}` : ''}.`)
-      setFase('conectado')
+      setFase('reposo')
     } catch (e) {
       if (mio === turno.current) fallar(e)
     }
   }
 
-  // Al volver a la Agenda o cambiar una tarea con la conexión abierta. Tras un fallo no insiste solo.
+  // Al conectar, volver a la Agenda o cambiar una tarea. Tras un fallo no insiste solo.
   useEffect(() => {
-    if (conectado() && enviada.current !== firma) void enviar()
+    if (conectado && enviada.current !== firma) void enviar()
     // oxlint-disable-next-line react/exhaustive-deps -- `enviar` cambia en cada dibujo; solo cuenta el contenido
-  }, [firma])
+  }, [conectado, firma])
 
   const explicar = async () => {
     setFase('explicacion')
@@ -70,9 +79,11 @@ export function GoogleCalendar({ expedientes }: { expedientes: Expediente[] }) {
   const entrar = async () => {
     setError('')
     if (!listo) return explicar()
+    enviada.current = ''
+    setMensaje('Conectando con Google…')
+    setFase('trabajando')
     try {
       await conectar()
-      await enviar()
     } catch (e) {
       fallar(e)
     }
@@ -80,37 +91,43 @@ export function GoogleCalendar({ expedientes }: { expedientes: Expediente[] }) {
 
   const salir = async () => {
     turno.current++
-    setFase('inicio')
+    setFase('trabajando')
     setMensaje('')
     setError('')
-    setMensaje(
-      (await desconectar())
-        ? 'Desconectado. El calendario «LexFlow: tareas» sigue en tu cuenta: puedes borrarlo en Google.'
-        : 'Desconectado aquí, pero Google no ha confirmado la retirada del permiso. Puedes quitarlo en myaccount.google.com/connections.',
-    )
+    try {
+      setMensaje(
+        (await desconectar())
+          ? 'Desconectado. Los calendarios de LexFlow y las invitaciones enviadas siguen en tu cuenta: puedes borrarlos en Google.'
+          : 'Desconectado aquí, pero Google no ha confirmado la retirada del permiso. Puedes quitarlo en myaccount.google.com/connections.',
+      )
+      setFase('reposo')
+    } catch (e) {
+      fallar(e)
+    }
   }
 
   return (
     <section aria-labelledby="titulo-calendario" className="mt-6 max-w-[760px] rounded-bloque bg-crema p-6">
       {/* No puede llamarse «google»: el navegador crearía window.google con este título y taparía la biblioteca. */}
-      <h2 id="titulo-calendario" className="text-[22px] leading-tight">Tareas en Google Calendar</h2>
-      {(fase === 'inicio' || fase === 'explicacion') && (
-        <p className="mt-2">Lleva las tareas pendientes de todo el equipo a un calendario propio, «LexFlow: tareas». Al marcarlas como hechas, desaparecen de él.</p>
+      <h2 id="titulo-calendario" className="text-[22px] leading-tight">Google Calendar</h2>
+      {conectado === false && fase !== 'trabajando' && (
+        <p className="mt-2">Lleva a tu calendario las tareas pendientes de todo el equipo y las citas que confirmes. El cliente recibe la invitación por correo.</p>
       )}
-      {fase === 'inicio' && <button type="button" className="boton mt-4" onClick={explicar}>Conectar con Google Calendar</button>}
-      {fase === 'explicacion' && (
+      {conectado === false && fase === 'reposo' && <button type="button" className="boton mt-4" onClick={explicar}>Conectar con Google Calendar</button>}
+      {conectado === false && fase === 'explicacion' && (
         <>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px]">
-            <li>Se envían a Google el título de la tarea, su fecha, la referencia del expediente y el responsable. El nombre del cliente no se añade, pero saldrá si está escrito en el título.</li>
+            <li>De las tareas se envían a Google el título, la fecha, la referencia del expediente y el responsable. El nombre del cliente no se añade, pero saldrá si está escrito en el título.</li>
+            <li>De las citas confirmadas se envían la hora, el nombre y el correo del cliente, para que Google le invite. Nunca su caso.</li>
             <li>LexFlow no puede ver tus otros calendarios.</li>
-            <li>Los cambios se envían solos con la Agenda abierta. La conexión dura en torno a una hora; después hay que volver a conectar. Lo que cambies en Google no vuelve a LexFlow.</li>
+            <li>La conexión se guarda cifrada en el servidor hasta que pulses «Desconectar», también si sales de LexFlow. Lo que cambies en Google no vuelve a LexFlow.</li>
           </ul>
           <button type="button" className="boton boton-lleno mt-4" autoFocus onClick={entrar}>Continuar con Google</button>
         </>
       )}
-      {(fase === 'conectado' || fase === 'trabajando') && (
+      {conectado && (
         <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" className="boton" disabled={fase === 'trabajando'} onClick={() => (conectado() ? enviar() : fallar(new ErrorGoogle('caducado')))}>Sincronizar ahora ({n})</button>
+          <button type="button" className="boton" disabled={fase === 'trabajando'} onClick={enviar}>Sincronizar tareas ({n})</button>
           <button type="button" className="boton boton-discreto" disabled={fase === 'trabajando'} onClick={salir}>Desconectar</button>
         </div>
       )}

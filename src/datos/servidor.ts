@@ -54,6 +54,16 @@ export async function subirArchivo(ruta: string, archivo: File, mime: string) {
   if (error) throw new Fallo('otro', error.message)
 }
 
+/** La función del servidor que habla con Google. Devuelve el motivo si no ha podido. */
+export async function llamarGoogle<T>(cuerpo: object): Promise<{ datos: T } | { motivo: string }> {
+  const { data, error } = await supabase.functions.invoke('google-calendar', { body: cuerpo })
+  if (!error) return { datos: data as T }
+  const { motivo } = error instanceof FunctionsHttpError ? await (error.context as Response).json().catch(() => ({})) : {}
+  return { motivo: String(motivo ?? 'otro') }
+}
+export const googleConectado = () => llamar<boolean>('google_conectado')
+export const guardarCalendarioGoogle = (calendario: string) => llamar<void>('guardar_calendario_google', { calendario })
+
 /** Necesita una clave de Claude con saldo. Sin ella, la pantalla avisa y no ofrece leer. */
 export const LECTURA_ACTIVA = import.meta.env.VITE_LECTURA_IA === 'si'
 

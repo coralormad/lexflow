@@ -5,6 +5,7 @@ import { calcularSenales } from '../dominio/radar'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { Campo, enfocarError, Selector, Texto } from './Campo'
+import { ElegirCorreo, EnlaceCorreo } from './EnlaceCorreo'
 
 const LARGO = 8000
 
@@ -77,10 +78,11 @@ export function Redactar({ expediente: e, alCerrar }: { expediente: Expediente; 
         <p className={quedan ? 'font-medium text-aviso' : 'text-ok'}>{quedan ? `${quedan === 1 ? 'Queda 1 dato' : `Quedan ${quedan} datos`} por completar: busca [COMPLETAR].` : 'No quedan datos por completar.'}</p>
         <p role="status" className="min-h-6 text-[14px] text-ok">{aviso}</p>
         <p role="alert" className="text-alerta">{intentado && !guardando && fallo}</p>
+        {correo && e.cliente.email && <ElegirCorreo id="correo-redactar" />}
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="boton boton-discreto mr-auto" disabled={guardando} onClick={() => dialogo.current?.close()}>Cerrar</button>
           <button type="button" className="boton" onClick={() => void copiar()}>Copiar texto</button>
-          {correo && e.cliente.email && <a className="boton" href={`mailto:${e.cliente.email}?subject=${encodeURIComponent(t.asunto)}&body=${encodeURIComponent(t.cuerpo.replaceAll('\n', '\r\n'))}`}>Abrir en el correo</a>}
+          {correo && e.cliente.email && <EnlaceCorreo className="boton" para={e.cliente.email} asunto={t.asunto} texto={t.cuerpo}>Abrir en el correo</EnlaceCorreo>}
           <button type="submit" className="boton boton-lleno">{guardando ? 'Guardando…' : 'Guardar borrador'}</button>
         </div>
       </form>

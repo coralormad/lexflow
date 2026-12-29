@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Buscador, useBusqueda } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector, Texto } from '../componentes/Campo'
+import { EnlaceCorreo } from '../componentes/EnlaceCorreo'
 import { Flecha } from '../componentes/Flecha'
 import { enlaceTelefono } from '../dominio/formato'
 import { coincide, datosDeCliente, leerCliente, type Errores, type FormularioCliente } from '../dominio/gestion'
@@ -80,7 +81,7 @@ export function PantallaCliente() {
           <dl className="space-y-3">
             <div>
               <dt className="text-[13px] text-gris">Correo</dt>
-              <dd className="wrap-anywhere">{c.email ? <a className="enlace" href={`mailto:${c.email}`}>{c.email}</a> : 'Sin registrar'}</dd>
+              <dd className="wrap-anywhere">{c.email ? <EnlaceCorreo className="enlace" para={c.email}>{c.email}</EnlaceCorreo> : 'Sin registrar'}</dd>
             </div>
             <div>
               <dt className="text-[13px] text-gris">Teléfono</dt>

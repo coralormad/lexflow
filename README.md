@@ -23,7 +23,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Ficha con fuentes.** Debajo de cada dato que puede venir de un documento, la ficha dice de dónde sale: **con fuente**, **por revisar**, **en duda** o **sin fuente**. Un enlace lleva a la frase exacta. Si alguien cambia el dato a mano, pierde la fuente. «Con fuente» indica quién lo afirma, no que sea cierto.
 - **Buscador general.** Con **Buscar** o Ctrl + K, desde cualquier pantalla, encuentra expedientes, clientes, consultas y documentos. También busca dentro de los documentos leídos y enseña la página y el fragmento.
 - **Informe del expediente.** Situación, ficha, fechas, documentos que faltan y cronología, listo para imprimir o guardar en PDF. Las anotaciones internas quedan fuera salvo que se marquen.
-- **Pedir cita.** Al contar su caso en la web, el cliente puede proponer una hora libre. El abogado la confirma o la rechaza, y solo entonces ocupa la hora y sale en la Agenda. Sin IA y sin envíos automáticos: el aviso se abre preparado en su correo. No conoce los festivos.
+- **Pedir cita.** Al contar su caso en la web, el cliente puede proponer una hora libre. El abogado la confirma o la rechaza, y solo entonces ocupa la hora y sale en la Agenda. Con Google Calendar conectado, la cita llega a su calendario y Google invita al cliente por correo; sin él, el aviso se abre preparado en el correo del abogado: Gmail, Outlook, Yahoo o el programa del equipo, a su elección. Sin IA. No conoce los festivos.
 - **Agenda en el calendario.** Descarga las fechas en un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente.
 - **Tareas en Google Calendar** (opcional). Lleva las tareas pendientes a un calendario propio en la cuenta de Google de quien se conecta. Al marcarlas como hechas, desaparecen de él.
 - **Ficha de llamada.** Se escribe un nombre, un teléfono o una referencia y aparece en una pantalla el asunto, lo último que pasó, los documentos que faltan y las próximas fechas. Si quien llama puede ser la parte contraria, avisa y no enseña el asunto.
@@ -73,7 +73,7 @@ src/datos         Datos ficticios y única puerta de entrada a Supabase
 src/pantallas     Una pantalla por archivo
 src/componentes   Piezas compartidas
 supabase/migrations   Tablas, permisos y funciones
-supabase/functions    Lectura de documentos con IA (servidor)
+supabase/functions    Lectura con IA y conexión con Google (servidor)
 supabase/tests        Pruebas de permisos entre dos despachos
 ```
 
@@ -144,7 +144,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 168 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 203 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
@@ -156,16 +156,20 @@ La configuración para [Vercel](https://vercel.com) está en `vercel.json`: dire
 Cómo actualizarla, volver a una versión anterior, copiar los datos y recuperarlos: [`docs/MANTENIMIENTO.md`](docs/MANTENIMIENTO.md).
 
 <details>
-<summary>Activar las tareas en Google Calendar (gratis)</summary>
+<summary>Activar Google Calendar: tareas y citas (gratis)</summary>
 
 1. En [Google Cloud](https://console.cloud.google.com), crea un proyecto y activa **Google Calendar API**.
 2. Configura la pantalla de consentimiento como **Externa** y añade el permiso `https://www.googleapis.com/auth/calendar.app.created`.
-3. Crea un ID de cliente OAuth de tipo **Aplicación web**. En **Orígenes autorizados de JavaScript** pon la dirección de la web, sin barra final. El secreto no se usa.
-4. Guarda el ID como `VITE_GOOGLE_CLIENT_ID` en Vercel y vuelve a publicar. Sin él, la Agenda no enseña la conexión.
+3. Crea un ID de cliente OAuth de tipo **Aplicación web**. En **Orígenes autorizados de JavaScript** pon la dirección de la web, sin barra final. No hacen falta direcciones de redirección.
+4. En Supabase, **Edge Functions → Secrets**, guarda `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
+5. Publica `supabase/functions/google-calendar/index.ts` con el nombre `google-calendar` y apaga **Verify JWT with legacy secret**. La base de datos comprueba la sesión y los permisos.
+6. Guarda el ID como `VITE_GOOGLE_CLIENT_ID` en Vercel y vuelve a publicar. Sin él, la Agenda no enseña la conexión.
 
-Mientras el proyecto de Google esté en modo **Prueba**, solo pueden conectar las cuentas añadidas como usuarios de prueba (hasta 100), y Google enseña un aviso antes de continuar.
+Mientras el proyecto de Google esté en modo **Prueba**, solo pueden conectar las cuentas añadidas como usuarios de prueba (hasta 100), y [la conexión caduca a los siete días](https://developers.google.com/identity/protocols/oauth2#expiration). Para que dure, pulsa **Publicar aplicación** en la pantalla de consentimiento.
 
-Se envían el título de la tarea, su fecha, la referencia y el responsable. El permiso solo alcanza al calendario que crea LexFlow, dura en torno a una hora y no se guarda. Cada navegador recuerda su calendario: al conectar desde otro, se crea uno nuevo.
+- **Tareas:** se envían el título, la fecha, la referencia y el responsable.
+- **Citas confirmadas:** la hora, el nombre y el correo del cliente. Google le envía la invitación. Es un correo real: no confirmes citas con direcciones de otras personas.
+- **Permiso:** solo alcanza a los calendarios que crea LexFlow. Se guarda cifrado en la base de datos; al navegador solo llega uno de una hora.
 
 </details>
 

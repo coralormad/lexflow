@@ -4,6 +4,7 @@ import funciones from '../migrations/20261229000100_funciones.sql?raw'
 import nucleo from '../migrations/20261229000000_nucleo.sql?raw'
 import lectura from '../migrations/20261229000200_lectura.sql?raw'
 import citas from '../migrations/20261229000300_citas.sql?raw'
+import google from '../migrations/20261229000400_google.sql?raw'
 import instalar from '../instalar.sql?raw'
 import { CLIENTES, CONSULTAS, EXPEDIENTES } from '../../src/datos/demo'
 import { anadirDocumento } from '../../src/dominio/archivos'
@@ -18,7 +19,7 @@ const B = '00000000-0000-4000-8000-00000000000b'
 const ANA = '00000000-0000-4000-8000-0000000000a1'
 const BLAS = '00000000-0000-4000-8000-0000000000b1'
 const SIN_PERFIL = '00000000-0000-4000-8000-0000000000c1'
-const TABLAS = ['despachos', 'perfiles', 'clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'lecturas', 'consultas']
+const TABLAS = ['despachos', 'perfiles', 'clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'lecturas', 'consultas', 'invitaciones']
 
 let db: PGlite
 let clienteA = ''
@@ -70,11 +71,13 @@ beforeAll(async () => {
   await db.exec(funciones)
   await db.exec(lectura)
   await db.exec(citas)
+  await db.exec(google)
   await db.exec(`
     insert into auth.users values ('${ANA}'), ('${BLAS}'), ('${SIN_PERFIL}');
     insert into despachos (id, nombre, fecha_simulada, recibe_consultas) values ('${A}', 'A', '2027-02-08', true), ('${B}', 'B', null, false);
     insert into perfiles (id, despacho_id, nombre) values ('${ANA}', '${A}', 'Ana'), ('${BLAS}', '${B}', 'Blas');
     insert into consultas (despacho_id, fecha, asunto, relato, nombre, email) values ('${A}', '2027-02-07', 'otro', 'x', 'x', 'x'), ('${B}', '2027-02-07', 'otro', 'x', 'x', 'x');
+    insert into invitaciones (consulta_id, despacho_id, usuario_id) select id, despacho_id, '${BLAS}' from consultas where despacho_id = '${B}';
   `)
   clienteA = await crearCliente(ANA, 'Cliente A')
   clienteB = await crearCliente(BLAS, 'Cliente B')
@@ -264,7 +267,7 @@ describe('Citas', () => {
     await pedir('Dos', '2027-02-09', '10:00')
     expect(await libres()).toHaveLength(50)
     const [uno, dos] = [await buscar('Uno'), await buscar('Dos')]
-    expect(uno.cita).toEqual({ fecha: '2027-02-09', hora: '10:00', estado: 'pedida' })
+    expect(uno.cita).toEqual({ fecha: '2027-02-09', hora: '10:00', estado: 'pedida', invitada: false })
     await responder(ANA, uno.id, true)
     expect(await libres()).toHaveLength(49)
     await expect(responder(ANA, uno.id, true)).rejects.toThrow(/ha cambiado/)
@@ -297,6 +300,79 @@ describe('Citas', () => {
     await expect(como(ANA, `update consultas set cita_estado = 'confirmada' where id = $1`, [id])).rejects.toThrow(/permission denied/)
     await expect(como(null, `select * from private.huecos($1)`, [A])).rejects.toThrow(/permission denied/)
     expect((await buscar('Ajena')).cita!.estado).toBe('pedida')
+  })
+})
+
+describe('Google Calendar', () => {
+  const llamar = async (u: string | null, f: string, ...v: unknown[]) => (await como(u, `select ${f}(${v.map((_, i) => `$${i + 1}`).join(', ')}) as r`, v)).rows[0]!.r
+  const CIFRADO = 'x'.repeat(40)
+  const preparar = (u: string | null, id: string) => llamar(u, 'preparar_invitacion', id) as Promise<{ confirmada: boolean; enviada: boolean; usuario: string | null; permiso: string | null; email: string; calendario: string | null }>
+  const nueva = async (nombre: string, hora: string) => {
+    await como(null, `select enviar_consulta('otro', '{}', 'Quiero que revisen mi contrato.', '{}', $1, 'x@example.com', '2027-02-18', $2)`, [nombre, hora])
+    return (await cargar(ANA)).consultas.find((c) => c.nombre === nombre)!.id
+  }
+  const invitada = async (id: string) => (await cargar(ANA)).consultas.find((c) => c.id === id)!.cita!.invitada
+
+  it('cada persona tiene su conexión, y nadie más la ve', async () => {
+    expect(await llamar(ANA, 'google_conectado')).toBe(false)
+    await llamar(ANA, 'guardar_conexion_google', CIFRADO)
+    await llamar(ANA, 'guardar_calendario_google', 'tareas-ana')
+    expect(await llamar(ANA, 'conexion_google')).toEqual({ usuario: ANA, permiso: CIFRADO, calendario: 'tareas-ana' })
+    expect(await llamar(BLAS, 'conexion_google')).toBeNull()
+    await llamar(BLAS, 'borrar_conexion_google')
+    expect(await llamar(ANA, 'google_conectado')).toBe(true)
+    await expect(llamar(SIN_PERFIL, 'guardar_conexion_google', CIFRADO)).rejects.toThrow(/no tiene despacho/)
+    for (const u of [ANA, BLAS]) await expect(como(u, 'select * from private.conexiones_google')).rejects.toThrow(/permission denied/)
+    for (const f of ['google_conectado', 'conexion_google', 'borrar_conexion_google']) await expect(llamar(null, f)).rejects.toThrow(/permission denied/)
+  })
+
+  it('la invitación sigue a la cita: solo se envía si está confirmada y se retira si deja de estarlo', async () => {
+    const id = await nueva('Invitada', '10:00')
+    expect(await preparar(ANA, id)).toMatchObject({ confirmada: false, enviada: false, permiso: null })
+    await llamar(ANA, 'responder_cita', id, true)
+    expect(await preparar(ANA, id)).toMatchObject({ confirmada: true, enviada: false, usuario: ANA, permiso: CIFRADO, email: 'x@example.com' })
+    await llamar(ANA, 'guardar_calendario_google', 'citas-ana', id)
+    await llamar(ANA, 'anotar_invitacion', id, true)
+    expect(await invitada(id)).toBe(true)
+    await llamar(ANA, 'responder_cita', id, false)
+    expect(await preparar(ANA, id)).toMatchObject({ confirmada: false, enviada: true, usuario: ANA, calendario: 'citas-ana' })
+    await llamar(ANA, 'anotar_invitacion', id, false)
+    expect(await invitada(id)).toBe(false)
+    expect(await llamar(ANA, 'conexion_google')).toMatchObject({ calendario: 'tareas-ana' })
+  })
+
+  it('una cita solo está en una cuenta, aunque la gestionen dos compañeros', async () => {
+    const EVA = '00000000-0000-4000-8000-0000000000a2'
+    await db.exec(`insert into auth.users values ('${EVA}'); insert into public.perfiles (id, despacho_id, nombre) values ('${EVA}', '${A}', 'Eva')`)
+    const id = await nueva('Compartida', '11:00')
+    await llamar(EVA, 'responder_cita', id, true)
+    expect(await preparar(EVA, id)).toMatchObject({ usuario: null, permiso: null })
+    expect(await preparar(ANA, id)).toMatchObject({ usuario: ANA })
+    await llamar(EVA, 'guardar_conexion_google', 'y'.repeat(40))
+    expect(await preparar(EVA, id)).toMatchObject({ usuario: ANA })
+    await llamar(ANA, 'anotar_invitacion', id, true)
+    await llamar(ANA, 'borrar_conexion_google')
+    expect(await llamar(ANA, 'google_conectado')).toBe(false)
+    expect(await preparar(EVA, id)).toMatchObject({ enviada: true, usuario: null })
+    // Al volver a conectar se usan los mismos calendarios.
+    await llamar(ANA, 'guardar_conexion_google', CIFRADO)
+    expect(await preparar(EVA, id)).toMatchObject({ enviada: true, usuario: ANA, calendario: 'citas-ana' })
+  })
+
+  it('otro despacho no ve, no prepara ni altera una invitación ajena', async () => {
+    const id = await nueva('Protegida', '12:00')
+    await llamar(ANA, 'responder_cita', id, true)
+    await preparar(ANA, id)
+    await llamar(ANA, 'anotar_invitacion', id, true)
+    for (const u of [BLAS, SIN_PERFIL]) {
+      await expect(preparar(u, id)).rejects.toThrow(/no existe/)
+      await llamar(u, 'anotar_invitacion', id, false)
+      await llamar(u, 'guardar_calendario_google', 'ajeno', id)
+      expect((await como(u, 'select 1 from invitaciones where consulta_id = $1', [id])).rows).toHaveLength(0)
+    }
+    await expect(preparar(null, id)).rejects.toThrow(/permission denied/)
+    await expect(como(ANA, 'update invitaciones set enviada = false')).rejects.toThrow(/permission denied/)
+    expect(await preparar(ANA, id)).toMatchObject({ enviada: true, calendario: 'citas-ana' })
   })
 })
 
