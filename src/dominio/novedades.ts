@@ -77,7 +77,8 @@ export function anadirNovedad(e: Expediente, n: Novedad, hoy: string): Expedient
   if (n.tipo === 'actuacion') {
     const titulo = n.resultado ? `${n.clase} (${n.resultado.toLowerCase()})` : n.clase
     const anotado = { ...e, actuaciones: intercalar(e.actuaciones, actuacion(n.fecha, n.texto ? `${titulo}: ${n.texto}` : titulo)) }
-    return n.seguimiento ? anadirNovedad(anotado, { tipo: 'tarea', titulo: `Volver a contactar con ${e.cliente.contacto}`, vence: n.seguimiento }, hoy) : anotado
+    // Sin el nombre: el título de las tareas sale hacia Google Calendar y la descarga de la agenda.
+    return n.seguimiento ? anadirNovedad(anotado, { tipo: 'tarea', titulo: 'Volver a contactar con el cliente', vence: n.seguimiento }, hoy) : anotado
   }
   if (n.tipo === 'tarea') {
     return {

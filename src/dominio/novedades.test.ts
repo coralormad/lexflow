@@ -3,6 +3,7 @@ import { CLIENTES, EXPEDIENTES, HOY } from '../datos/demo'
 import { agruparAgenda, construirAgenda } from './agenda'
 import { anotarConflictos, buscarConflictos, conflictosSinRevisar } from './conflictos'
 import { alternarTarea } from './gestion'
+import { eventosDeTareas } from './google'
 import { alternarRequerido, anadirNovedad, leerNovedad, type FormularioNovedad } from './novedades'
 import { calcularSenales, siguienteActuacion } from './radar'
 
@@ -38,8 +39,9 @@ describe('Anotar a mano', () => {
     const leer = (seguimiento: string, e = herencia) => leerNovedad('actuacion', { ...f, seguimiento }, e, HOY)
     expect(anadirNovedad(herencia, leer('').valor!, HOY).tareas).toEqual([])
     const e = anadirNovedad(herencia, leer('2027-02-10').valor!, HOY)
-    expect(e.tareas).toMatchObject([{ titulo: 'Volver a contactar con Andrés Ibarra', vence: '2027-02-10', hecha: false }])
-    expect(e.actuaciones.slice(0, 2).map((a) => a.texto)).toEqual(['Tarea creada: Volver a contactar con Andrés Ibarra', 'Llamada (contesta): Pregunta por el juicio'])
+    expect(e.tareas).toMatchObject([{ titulo: 'Volver a contactar con el cliente', vence: '2027-02-10', hecha: false }])
+    expect(e.actuaciones.slice(0, 2).map((a) => a.texto)).toEqual(['Tarea creada: Volver a contactar con el cliente', 'Llamada (contesta): Pregunta por el juicio'])
+    expect(JSON.stringify(eventosDeTareas([e]))).not.toContain('Ibarra')
     expect(leer(HOY).valor).toBeTruthy()
     expect(leer('2027-02-07').errores?.seguimiento).toContain('posterior')
     expect(leer('2027-02-10', { ...herencia, estado: 'cerrado' }).valor).not.toHaveProperty('seguimiento')
