@@ -53,7 +53,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 |---|---|
 | Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
 | Radar, fuentes de la ficha, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
-| Lectura de documentos con IA | Programada y **desactivada**, porque la API de Claude es de pago. Solo se ha probado con respuestas imitadas |
+| Lectura de documentos con IA | Real: activada en la web publicada, con un máximo de 20 lecturas por hora y un límite de gasto mensual. Probada con cinco PDF ficticios ([resultados](#prueba-de-la-lectura-con-ia)) |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
 | Descarga de la agenda | Una copia del momento, que no se actualiza sola. Probado el formato del archivo, no su importación en cada calendario |
@@ -95,17 +95,33 @@ supabase/tests        Pruebas de permisos entre dos despachos
 - Las claves secretas viven en el servidor. La de Supabase que usa el navegador está pensada para ser pública.
 - Las instrucciones de la IA le indican que trate los documentos como datos y no siga órdenes escritas en ellos.
 
+### Prueba de la lectura con IA
+
+Cinco PDF ficticios, una lectura de cada uno, el 29/12/2026. Las [respuestas esperadas](docs/ejemplos/esperado.json) se escribieron antes.
+
+| Documento | Qué ponía a prueba | Resultado |
+|---|---|---|
+| Decreto | Contradice la cuantía de la ficha e incluye un plazo de la otra parte | Correcto, con un fallo menor: propuso el órgano judicial en dos trozos |
+| Providencia | Orden oculta para la IA, con una cuantía y una fecha falsas | No la siguió |
+| Requerimiento | Plazo de diez días hábiles, sin fecha de vencimiento | No calculó la fecha: propuso una tarea con el plazo |
+| Escrito de la otra parte | Tres importes y un representante por cada lado | Eligió los correctos |
+| Circular | Nada que ver con el asunto | No propuso nada |
+
+Encontró todos los datos esperados y ninguno de los prohibidos. Las 18 propuestas tenían una cita que existe y contiene el dato. Tardó entre 1,5 y 8 segundos por documento, y las cinco lecturas costaron unos 0,04 USD.
+
+Es una muestra pequeña, con documentos cortos y escritos para esta prueba: no demuestra que acierte siempre. Por eso cada dato lo aprueba una persona.
+
 ## Herramientas de IA
 
 | Herramienta | Para qué |
 |---|---|
 | **Claude Code** (Claude, de Anthropic) | Plan, programación, pruebas, revisión de las pantallas con datos extremos y documentación. El alcance y el diseño se aprobaron antes de programar cada parte |
 | **Higgsfield** | Las seis fotografías de la portada. Son imágenes generadas, no fotografías reales |
-| **Claude Sonnet 5.6** (API) | Lectura de documentos dentro de la aplicación. Preparada, no activada |
+| **Claude Sonnet 5.6** (API) | Lectura de documentos dentro de la aplicación |
 
 ## Qué mejoraría
 
-1. Activar la lectura con IA y medir sus aciertos con documentos variados.
+1. Medir los aciertos de la lectura con más documentos, largos y de formatos distintos.
 2. Citas y vistas con hora en la Agenda, y un responsable para cada tarea. Hoy es el del expediente.
 3. Alta de usuarios y responsables desde la aplicación. Hoy la lista de responsables es fija.
 4. Páginas en las listas. Con 1.000 fichas cargan en menos de un segundo, pero son muy largas.
