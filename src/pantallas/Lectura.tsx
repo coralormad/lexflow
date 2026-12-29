@@ -90,11 +90,14 @@ function Parrafo({ texto, pagina, parrafo, d, activo, alPulsar }: PropsParrafo) 
   let desde = 0
   for (const { x, u } of marcas) {
     if (!u || u.inicio < desde) continue
+    // Dos datos pueden compartir frase: la marca responde por todas las citas que empiezan dentro de ella.
+    const dentro = marcas.filter((m) => m.x !== x && m.u!.inicio >= u.inicio && m.u!.inicio < u.fin)
     trozos.push(limpio.slice(desde, u.inicio))
     trozos.push(
-      <mark key={x.id} id={idCita(x.id)} role="button" tabIndex={0} className="cita" data-activa={activo === x.id} aria-label={`${limpio.slice(u.inicio, u.fin)}. Ver dato: ${ETIQUETAS[x.campo]}`}
+      <mark key={x.id} id={idCita(x.id)} role="button" tabIndex={0} className="cita" data-activa={activo === x.id || dentro.some((m) => m.x.id === activo)} aria-label={`${limpio.slice(u.inicio, u.fin)}. Ver dato: ${ETIQUETAS[x.campo]}`}
         onClick={() => alPulsar(x.id, true)}
         onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alPulsar(x.id, false) } }}>
+        {dentro.map((m) => <span key={m.x.id} id={idCita(m.x.id)} />)}
         {limpio.slice(u.inicio, u.fin)}
       </mark>,
     )

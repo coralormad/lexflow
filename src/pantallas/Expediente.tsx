@@ -8,6 +8,7 @@ import { Cabecera } from '../componentes/Cabecera'
 import { COLOR_PLAZO } from '../componentes/colorPlazo'
 import { Contactar } from '../componentes/Contactar'
 import { CumplirVencimiento } from '../componentes/CumplirVencimiento'
+import { FuenteDato } from '../componentes/FuenteDato'
 import { Preguntar } from '../componentes/Preguntar'
 import { Redactar } from '../componentes/Redactar'
 import { LeerDocumento } from '../componentes/LeerDocumento'
@@ -159,18 +160,15 @@ export function PantallaExpediente() {
                 <dt className="text-[13px] text-gris">Próximo vencimiento</dt>
                 <dd>
                   {e.ficha.fechaLimite ? `${fechaCorta(e.ficha.fechaLimite)}${e.asuntoVencimiento ? `: ${e.asuntoVencimiento}` : ''}` : 'Sin registrar'}
-                  {e.ficha.fechaLimite && !cerrado && (
-                    <>
-                      <span className={`block text-[14px] ${COLOR_PLAZO[estadoPlazo(e.ficha.fechaLimite, HOY)]}`}>{textoPlazo(e.ficha.fechaLimite, HOY)}</span>
-                      <CumplirVencimiento expediente={e} clase="mt-2" />
-                    </>
-                  )}
+                  {e.ficha.fechaLimite && !cerrado && <span className={`block text-[14px] ${COLOR_PLAZO[estadoPlazo(e.ficha.fechaLimite, HOY)]}`}>{textoPlazo(e.ficha.fechaLimite, HOY)}</span>}
+                  <FuenteDato expediente={e} campo="fechaLimite" />
+                  {e.ficha.fechaLimite && !cerrado && <CumplirVencimiento expediente={e} clase="mt-2" />}
                 </dd>
               </div>
               {CAMPOS.map((c) => (
                 <div key={c}>
                   <dt className="text-[13px] text-gris">{ETIQUETAS[c]}</dt>
-                  <dd className="wrap-anywhere">{mostrarValor(c, e.ficha[c])}</dd>
+                  <dd className="wrap-anywhere">{mostrarValor(c, e.ficha[c])}<FuenteDato expediente={e} campo={c} /></dd>
                 </div>
               ))}
               <div>

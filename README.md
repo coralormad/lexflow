@@ -20,6 +20,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 
 **Lo que añade**
 
+- **Ficha con fuentes.** Debajo de cada dato que puede venir de un documento, la ficha dice de dónde sale: **con fuente**, **por revisar**, **en duda** o **sin fuente**. Un enlace lleva a la frase exacta. Si alguien cambia el dato a mano, pierde la fuente. «Con fuente» indica quién lo afirma, no que sea cierto.
 - **Buscador general.** Con **Buscar** o Ctrl + K, desde cualquier pantalla, encuentra expedientes, clientes, consultas y documentos. También busca dentro de los documentos leídos y enseña la página y el fragmento.
 - **Informe del expediente.** Situación, ficha, fechas, documentos que faltan y cronología, listo para imprimir o guardar en PDF. Las anotaciones internas quedan fuera salvo que se marquen.
 - **Agenda en el calendario.** Descarga las fechas en un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente.
@@ -36,7 +37,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 
 1. Imagina que llama Lucía Ferrer: escribe «Ferrer» en **Llamada**. Prueba también con «Arcón», que es una parte contraria.
 2. Mira el **Radar**. Pulsa una de las cifras para filtrar.
-3. Abre **Reclamación contractual** (2026/0012) y su **Diligencia de ordenación**: cada dato lleva su cita y su página.
+3. Abre **Reclamación contractual** (2026/0012) y mira la **Ficha**: la cuantía está en duda. Pulsa el enlace para ver la frase de la **Diligencia de ordenación**, aprueba el dato y vuelve: ya tiene fuente.
 4. En ese expediente, pregunta «¿qué falta?», pulsa **Redactar** y abre **Informe para imprimir**.
 5. Pulsa Ctrl + K y busca «certificados bancarios»: aparece dentro de la Diligencia, con su página.
 6. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
@@ -50,7 +51,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Parte | Estado |
 |---|---|
 | Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
-| Radar, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
+| Radar, fuentes de la ficha, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Programada y **desactivada**, porque la API de Claude es de pago. Solo se ha probado con respuestas imitadas |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
@@ -126,7 +127,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 148 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 158 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
