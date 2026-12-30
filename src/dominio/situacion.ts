@@ -8,6 +8,9 @@ const INTERNAS = /^(Ficha actualizada|Posible conflicto|Nota:|Tarea |Documento n
 
 export const esInterna = (a: Actuacion) => INTERNAS.test(a.texto)
 
+/** Subir o leer un archivo queda en la cronología, pero no es algo que haya pasado en el asunto. */
+const ARCHIVO = /^Documento (añadido|leído con IA): /
+
 export interface Situacion {
   ultima: Actuacion | null
   faltan: DocumentoRequerido[]
@@ -16,7 +19,7 @@ export interface Situacion {
 
 /** Lo que se necesita saber de un asunto cuando llama el cliente. */
 export const situacion = (e: Expediente): Situacion => ({
-  ultima: e.actuaciones.find((a) => !esInterna(a)) ?? null,
+  ultima: e.actuaciones.find((a) => !esInterna(a) && !ARCHIVO.test(a.texto)) ?? null,
   faltan: e.requeridos.filter((r) => !r.recibido),
   fechas: construirAgenda([e]),
 })

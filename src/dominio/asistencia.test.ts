@@ -33,6 +33,11 @@ describe('Ficha de llamada', () => {
     expect(s.faltan.map((r) => r.nombre)).toEqual(['Últimas doce nóminas'])
     expect(s.fechas.map((f) => f.fecha)).toEqual(['2027-02-04', '2027-02-20'])
   })
+  it('lo último que pasó no es subir ni leer un archivo, pero sí recibir un documento', () => {
+    const con = (...textos: string[]) => situacion({ ...despido, actuaciones: [...textos.map((texto, i) => ({ id: `n${i}`, fecha: HOY, texto })), ...despido.actuaciones] }).ultima?.texto
+    expect(con('Documento leído con IA: decreto', 'Documento añadido: decreto')).toBe('Nóminas solicitadas a la clienta')
+    expect(con('Documento recibido: Últimas doce nóminas')).toBe('Documento recibido: Últimas doce nóminas')
+  })
 })
 
 describe('Asistente del expediente', () => {
