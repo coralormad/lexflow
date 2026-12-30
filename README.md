@@ -31,7 +31,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
 - **Asistente del expediente.** Responde a «¿qué falta?», «¿qué vence?» o «¿cuándo se presentó la demanda?» con lo que hay en el expediente y enlaza al dato. Si no lo encuentra, lo dice.
 - **Resumen del expediente con IA.** Con un botón dice en qué punto está el asunto, qué no cuadra entre los documentos, qué hechos faltan en la cronología y qué tareas convienen. Cada frase enlaza a su fuente y dice cuánto fiarse: cita comprobada, según lo anotado, según varias fuentes o sugerencia. Lo que no tiene fuente no se enseña, y se dice cuánto se ha descartado. Nada se añade sin pulsar.
-- **Plantillas.** Correos y escritos rellenos con la ficha. Lo que falta queda marcado como [COMPLETAR], y avisa si un documento contradice la ficha. El borrador se guarda en el expediente.
+- **Plantillas.** Correos y escritos rellenos con la ficha y con el número de autos que consta en los documentos, con enlace a la frase. Lo que falta queda marcado como [COMPLETAR], y avisa si un documento contradice la ficha. El borrador se guarda en el expediente.
 - **Conflicto de intereses.** Al abrir un expediente comprueba sola si la parte contraria es cliente del despacho, o si el cliente fue parte contraria en otro asunto, aunque el nombre esté escrito de otra forma. El abogado decide y queda anotado.
 - **Horas y minutas.** Horas a mano o con cronómetro, gastos y suplidos en cada expediente. Con lo pendiente se prepara una minuta proforma, y se ve qué falta por cobrar y qué deja cada asunto. Cada abogado ve solo lo suyo; las minutas, los socios y administración.
 - **Procedimiento según los documentos.** La ficha enseña el número de autos y el orden que constan en lo leído, con enlace a la frase. Sin IA.
@@ -178,7 +178,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 373 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 376 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

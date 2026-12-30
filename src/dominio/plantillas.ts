@@ -1,3 +1,4 @@
+import { clasificarExpediente } from './clasificacion'
 import { fechaEscrita, mostrarValor } from './formato'
 import { situacion } from './situacion'
 import type { Expediente } from './tipos'
@@ -20,6 +21,13 @@ export const huecos = (texto: string) => texto.match(/\[COMPLETAR: [^\]]*\]/g) ?
 
 const lista = (nombres: string[]) => nombres.map((n) => `- ${n}`).join('\n')
 export const carta = (e: Expediente, parrafos: string[]) => `Hola, ${e.cliente.contacto}:\n\n${parrafos.filter(Boolean).join('\n\n')}\n\nUn saludo,\n${e.responsable}`
+
+/** Solo si los documentos nombran uno: entre varios, elige el abogado. */
+function autos(e: Expediente) {
+  const [c, otro] = clasificarExpediente(e)
+  if (!c || otro) return `Procedimiento ${hueco('número de autos')}`
+  return `${c.procedimiento.startsWith('Procedimiento') ? '' : 'Procedimiento: '}${c.procedimiento} ${c.numero}`
+}
 const cliente = (e: Expediente) => `${e.cliente.nombre}${e.cliente.nif ? `, con NIF ${e.cliente.nif}` : ''}`
 
 export const PLANTILLAS: Plantilla[] = [
@@ -86,7 +94,7 @@ export const PLANTILLAS: Plantilla[] = [
         asunto: 'Escrito de aportación de documentos',
         cuerpo: [
           `AL ${oHueco(e.ficha.organo, 'órgano judicial').replace(/^[^[].*/, (t) => t.toLocaleUpperCase('es'))}`,
-          `Procedimiento ${hueco('número de autos')}`,
+          autos(e),
           `${oHueco(e.ficha.procurador, 'quien representa al cliente')}, en nombre de ${cliente(e)}, según consta en las actuaciones, comparezco y DIGO:`,
           `Que mediante este escrito aporto los documentos siguientes:\n${recibidos.length ? lista(recibidos) : hueco('documentos que se aportan')}`,
           `Se aportan para acreditar ${hueco('qué demuestran')}.`,

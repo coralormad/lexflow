@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { HOY } from '../datos/demo'
+import { clasificarExpediente } from '../dominio/clasificacion'
 import { archivoDeTexto, huecos, PLANTILLAS, type Texto as TextoPlantilla } from '../dominio/plantillas'
 import { calcularSenales } from '../dominio/radar'
 import type { Expediente } from '../dominio/tipos'
@@ -26,6 +27,7 @@ export function Redactar({ expediente: e, alCerrar }: { expediente: Expediente; 
   const quedan = huecos(t.asunto + t.cuerpo).length
   const dudas = calcularSenales(e, HOY).filter((s) => s.tipo === 'contradiccion')
   const correo = plantilla.clase === 'correo'
+  const autos = id === 'aportacion' ? clasificarExpediente(e) : []
 
   useEffect(() => {
     const nodo = dialogo.current
@@ -73,6 +75,13 @@ export function Redactar({ expediente: e, alCerrar }: { expediente: Expediente; 
           <div className="border-l-4 border-aviso bg-papel p-4 wrap-anywhere">
             <p className="font-semibold text-aviso">Hay datos de la ficha en duda</p>
             <ul className="mt-1 space-y-1">{dudas.map((s) => <li key={s.texto + s.evidencia}>{s.evidencia}</li>)}</ul>
+          </div>
+        )}
+        {autos.length > 0 && (
+          <div className="rounded-bloque bg-papel p-4 wrap-anywhere">
+            <p className="font-medium text-marino">{autos.length === 1 ? 'El número de autos sale de un documento. Compruébalo:' : 'Los documentos nombran varios procedimientos. Escribe el que corresponda:'}</p>
+            {/* En otra pestaña: aquí se perdería lo escrito. */}
+            <ul className="mt-1 space-y-1">{autos.map((c) => <li key={c.procedimiento + c.numero}>{c.procedimiento} {c.numero}, en <a className="enlace" target="_blank" rel="noreferrer" href={`/expedientes/${e.id}/documentos/${c.documento.id}?cita=${encodeURIComponent(c.cita)}`}>{c.documento.titulo}, pág.&nbsp;{c.pagina} (otra pestaña)</a></li>)}</ul>
           </div>
         )}
         {correo && <EscribirConIA key={id} expediente={e} proposito={plantilla.nombre} actual={t} alEscribir={cambiar} />}
