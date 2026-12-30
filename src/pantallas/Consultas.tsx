@@ -38,6 +38,7 @@ export function Consultas() {
               {r.urgencias.map((u) => <p key={u} className="mt-3 font-medium text-alerta">{u}</p>)}
               <p className="mt-3 line-clamp-3 max-w-[75ch] wrap-anywhere">«{r.relato}»</p>
               <p className="mt-auto flex flex-wrap gap-1.5 pt-4">
+                {r.persona && <Etiqueta>Pide que le atienda una persona</Etiqueta>}
                 {c.cita && <Etiqueta tono={TONO_CITA[c.cita.estado]}>{ESTADO_CITA[c.cita.estado].nombre}: {textoCita(c.cita)}</Etiqueta>}
                 <Etiqueta>Dice tener {r.tiene.length} de {r.tiene.length + r.faltan.length} documentos</Etiqueta>
               </p>

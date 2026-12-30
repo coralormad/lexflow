@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { enviarConsulta, Fallo, huecosLibres } from '../datos/servidor'
+import { enviarConsulta, Fallo, huecosLibres, leerRelato, RECEPCION_ACTIVA } from '../datos/servidor'
 import { agruparHuecos, textoCita, type Hueco } from '../dominio/cita'
-import { ASUNTOS, asuntoDe, correoValido, resumir } from '../dominio/consulta'
+import { anadir, ASUNTOS, asuntoDe, correoValido, hayPeligro, PIDE_PERSONA, resumir, urgentes } from '../dominio/consulta'
 import { fechaLarga } from '../dominio/formato'
+import { comprobarRecepcion, hayQueRepasar, paraAsunto, type Recepcion } from '../dominio/recepcion'
+import type { TipoSenal } from '../dominio/senales'
 import { Lechuza } from './Lechuza'
+import { RepasoIA } from './RepasoIA'
 import { ResumenConsulta } from './ResumenConsulta'
 
 /** Materia con la que se pide abrir el asistente desde otra parte de la portada. */
@@ -36,14 +39,34 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
   const [acepta, setAcepta] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [enviada, setEnviada] = useState(false)
+  const [conIA, setConIA] = useState(false)
+  /** Lo que propuso la IA y para qué relato. Sin ella, el guion no cambia. */
+  const [leido, setLeido] = useState<{ relato: string; recepcion: Recepcion } | null>(null)
+  const [pensando, setPensando] = useState(false)
+  const [sinIA, setSinIA] = useState(false)
+  const [extras, setExtras] = useState<Record<string, string>>({})
+  const [quitadas, setQuitadas] = useState<TipoSenal[]>([])
+  const [persona, setPersona] = useState(false)
+  const lectura = useRef<AbortController | null>(null)
   const titulo = useRef<HTMLHeadingElement>(null)
   const cuerpo = useRef<HTMLDivElement>(null)
 
   const asunto = idAsunto ? asuntoDe(idAsunto) : null
   const n = asunto?.preguntas.length ?? 0
   const pregunta = asunto?.preguntas[paso]
-  const fase = !asunto ? 'asunto' : pregunta ? 'pregunta' : (['relato', 'documentos', 'cita', 'contacto', 'resumen'] as const)[paso - n]!
-  const total = n + 6
+  const recepcion = leido?.recepcion ?? null
+  // Si la IA falla o no propone nada, este paso desaparece y el siguiente ocupa su sitio.
+  const repaso = pensando || (recepcion !== null && asunto !== null && hayQueRepasar(recepcion, asunto.id))
+  const finales = ['relato', ...(repaso ? ['repaso' as const] : []), 'documentos', 'cita', 'contacto', 'resumen'] as const
+  const fase = !asunto ? 'asunto' : pregunta ? 'pregunta' : finales[paso - n]!
+  const total = n + finales.length + 1
+  const pasoDe = (f: (typeof finales)[number]) => n + finales.indexOf(f)
+  const relatoFinal = persona && relato.trim().length < 15 ? `${relato.trim()} ${PIDE_PERSONA}`.trim() : relato
+  const completas = anadir(respuestas, {
+    extras: asunto && recepcion ? Object.fromEntries(paraAsunto(recepcion, asunto.id).preguntas.map((p) => [p, extras[p] ?? ''])) : {},
+    senales: recepcion?.senales.filter((s) => !quitadas.includes(s.tipo)) ?? [],
+    persona,
+  })
   const dias = agruparHuecos(huecos ?? [])
   const cita = dia && hora ? { fecha: dia, hora } : null
   const actual = asunto ? paso + 2 : 1
@@ -51,7 +74,9 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
   useEffect(() => {
     cuerpo.current?.scrollTo(0, 0)
     titulo.current?.focus({ preventScroll: true })
-  }, [paso, idAsunto, enviada])
+  }, [paso, idAsunto, enviada, pensando])
+
+  useEffect(() => () => lectura.current?.abort(), [])
 
   // Cada vez que se llega al paso: las horas pueden haberse ocupado.
   useEffect(() => {
@@ -73,15 +98,60 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
     setAtras(siguiente < paso)
     setPaso(siguiente)
   }
+  const olvidarIA = () => {
+    lectura.current?.abort()
+    lectura.current = null
+    setPensando(false)
+    setLeido(null)
+    setSinIA(false)
+  }
+  const pedirIA = async () => {
+    if (!asunto) return
+    const control = new AbortController()
+    lectura.current = control
+    // Más que el servidor: si aun así no llega, se sigue sin ella.
+    const espera = setTimeout(() => control.abort(), 25_000)
+    setLeido(null)
+    setExtras({})
+    setQuitadas([])
+    setSinIA(false)
+    setPensando(true)
+    try {
+      const contestadas = resumir({ asunto: asunto.id, respuestas, relato, tiene: [] }).hechos
+      const propuesta = await leerRelato({ asunto: asunto.id, respuestas: contestadas, relato: relato.trim() }, control.signal)
+      if (lectura.current === control) setLeido({ relato: relato.trim(), recepcion: comprobarRecepcion(propuesta, relato) })
+    } catch {
+      if (lectura.current === control) setSinIA(true)
+    } finally {
+      clearTimeout(espera)
+      if (lectura.current === control) setPensando(false)
+    }
+  }
+  const pedirPersona = () => {
+    setPersona(true)
+    setError('')
+    if (pensando) olvidarIA()
+    if (asunto && ['cita', 'contacto', 'resumen'].includes(fase)) return
+    const destino = asunto ?? asuntoDe('otro')
+    setIdAsunto(destino.id)
+    // El paso de la IA solo cuenta si va a estar en el recorrido de ese tema.
+    setPaso(destino.preguntas.length + (!pensando && recepcion && hayQueRepasar(recepcion, destino.id) ? 3 : 2))
+    setAtras(false)
+  }
+  const quitarPersona = () => {
+    setPersona(false)
+    if (relato.trim().length < 15 && ['documentos', 'cita', 'contacto', 'resumen'].includes(fase)) ir(pasoDe('relato'))
+  }
   const volver = () => {
+    if (pensando) olvidarIA()
     if (paso > 0) return ir(paso - 1)
     setIdAsunto(null)
     setAtras(true)
     setError('')
   }
-  const elegirAsunto = (id: string) => {
+  const elegirAsunto = (id: string, conserva: Record<string, string> = {}) => {
     if (id !== idAsunto) {
-      setRespuestas({})
+      setRespuestas(conserva)
       setTiene([])
     }
     setIdAsunto(id)
@@ -98,11 +168,11 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
     setError('')
     setEnviando(true)
     try {
-      await enviarConsulta({ asunto: asunto.id, respuestas, relato, tiene, nombre, email, cita })
+      await enviarConsulta({ asunto: asunto.id, respuestas: completas, relato: relatoFinal, tiene, nombre, email, cita })
       setEnviada(true)
     } catch (e) {
       if (e instanceof Fallo && e.motivo === 'ocupada') {
-        ir(n + 2)
+        ir(pasoDe('cita'))
         return setError('Esa hora acaba de ocuparse. Elija otra, por favor.')
       }
       setError(e instanceof Fallo && e.motivo === 'limite' ? 'Hemos recibido muchas consultas. Inténtelo dentro de una hora.' : 'No se ha podido enviar. Compruebe la conexión y vuelva a intentarlo.')
@@ -129,6 +199,7 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
     asunto: ['¿En qué podemos ayudarle?', 'Le haré unas preguntas breves y prepararé un resumen para su abogado.'],
     pregunta: [pregunta?.texto ?? '', ''],
     relato: ['Cuéntemelo con sus palabras', 'Qué pasó, con quién y qué le gustaría conseguir. No hace falta usar términos legales.'],
+    repaso: pensando ? ['Estoy leyendo su relato', 'Tarda unos segundos.'] : ['¿Lo he entendido bien?', 'Lo propone una IA y puede equivocarse. Usted decide qué llega al abogado.'],
     documentos: ['¿Qué documentos tiene?', 'Marque los que ya tiene. Si le falta alguno, puede continuar igualmente.'],
     cita: ['¿Quiere pedir cita?', 'Es opcional. El despacho tiene que confirmarla, y pedirla no detiene ningún plazo.'],
     contacto: ['¿Cómo podemos localizarle?', 'Esto es una demostración: utilice un nombre y un correo inventados.'],
@@ -143,7 +214,7 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
         <p className="text-[13px] text-gris">Paso {actual} de {asunto ? total : 'unos 11'}</p>
         <h2 ref={titulo} tabIndex={-1} className="mt-2 text-[28px] leading-tight outline-none">{cabecera[0]}</h2>
         {cabecera[1] && <p className="mt-3 text-gris">{cabecera[1]}</p>}
-        {respuestas.peligro === 'Sí' && <div className="mt-5"><Peligro /></div>}
+        {(hayPeligro(respuestas) || recepcion?.peligro) && <div className="mt-5"><Peligro /></div>}
 
         <div className="mt-6">
           {fase === 'asunto' && (
@@ -163,20 +234,39 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
           )}
 
           {fase === 'relato' && (
-            <form id="paso" noValidate onSubmit={(e) => { e.preventDefault(); if (relato.trim().length < 15) return setError('Escriba al menos una frase para que el abogado entienda qué ocurre.'); ir(paso + 1) }}>
+            <form id="paso" noValidate onSubmit={(e) => { e.preventDefault(); if (relato.trim().length < 15) return setError('Escriba al menos una frase para que el abogado entienda qué ocurre.'); if (!conIA) olvidarIA(); else if (leido?.relato !== relato.trim()) void pedirIA(); ir(paso + 1) }}>
               <label htmlFor="relato" className="font-medium">Su relato</label>
               <textarea id="relato" className="campo mt-2 resize-y" rows={7} maxLength={2000} value={relato} aria-invalid={!!error} aria-describedby="error" onChange={(e) => setRelato(e.target.value)} />
+              {RECEPCION_ACTIVA && (
+                <div className="mt-5 rounded-[10px] bg-papel p-4">
+                  <label className="flex cursor-pointer gap-4">
+                    <input type="checkbox" className="mt-1 size-5 shrink-0 accent-marino" checked={conIA} aria-describedby="aviso-ia" onChange={(e) => setConIA(e.target.checked)} />
+                    <span className="font-medium text-marino">Quiero que la IA lea mi relato</span>
+                  </label>
+                  <p id="aviso-ia" className="mt-1 ml-9 text-[14px]">Le propondrá el tema, preguntas y documentos. Para ello, su relato y sus respuestas se envían a Anthropic, la empresa de la IA Claude. Es opcional: sin marcarla, todo funciona igual.</p>
+                </div>
+              )}
+            </form>
+          )}
+
+          {fase === 'repaso' && asunto && (
+            <form id="paso" onSubmit={(e) => { e.preventDefault(); ir(paso + 1) }}>
+              {recepcion ? (
+                <RepasoIA recepcion={recepcion} asunto={asunto} extras={extras} quitadas={quitadas} alCambiar={(id) => elegirAsunto(id, urgentes(asunto.id, respuestas))}
+                  alContestar={(p, r) => setExtras({ ...extras, [p]: r })} alMarcar={(t, avisar) => setQuitadas(avisar ? quitadas.filter((x) => x !== t) : [...quitadas, t])} />
+              ) : <p role="status" className="text-gris">Si prefiere no esperar, pulse «Seguir sin la IA».</p>}
             </form>
           )}
 
           {fase === 'documentos' && asunto && (
             <form id="paso" onSubmit={(e) => { e.preventDefault(); ir(paso + 1) }}>
+              {sinIA && <p role="status" className="mb-5 rounded-[10px] bg-papel p-4">La IA no está disponible ahora. No pasa nada: seguimos sin ella.</p>}
               <ul>
                 {asunto.documentos.map((d) => (
                   <li key={d.id} className="border-t border-linea last:border-b">
                     <label className="flex cursor-pointer gap-4 py-3.5">
                       <input type="checkbox" className="mt-1 size-5 shrink-0 accent-marino" checked={tiene.includes(d.id)} onChange={(e) => setTiene(e.target.checked ? [...tiene, d.id] : tiene.filter((x) => x !== d.id))} />
-                      <span><span className="font-medium text-marino">{d.nombre}</span><span className="block text-gris">{d.sirve}</span></span>
+                      <span><span className="font-medium text-marino">{d.nombre}</span><span className="block text-gris">{d.sirve}</span>{recepcion && paraAsunto(recepcion, asunto.id).documentos.includes(d.id) && <span className="mt-1 block text-[13px] text-marino">Puede ser útil en su caso, según la IA</span>}</span>
                     </label>
                   </li>
                 ))}
@@ -224,7 +314,7 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
           {fase === 'resumen' && asunto && (
             <form id="paso" onSubmit={(e) => { e.preventDefault(); void enviar() }}>
               {cita && <p className="mb-7 rounded-[10px] bg-papel p-4">Pide cita para el <strong className="font-medium text-marino">{textoCita(cita)}</strong>, si el despacho la confirma.</p>}
-              <ResumenConsulta resumen={resumir({ asunto: asunto.id, respuestas, relato, tiene })} />
+              <ResumenConsulta resumen={resumir({ asunto: asunto.id, respuestas: completas, relato: relatoFinal, tiene })} />
             </form>
           )}
           <p id="error" role="alert" className="mt-3 text-alerta">{error}</p>
@@ -232,12 +322,20 @@ function Conversacion({ pedido, alCerrar }: { pedido: Pedido | null; alCerrar: (
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 border-t border-linea px-6 py-4 sm:px-8">
-        <p className={`text-[13px] leading-snug text-gris ${asunto ? 'hidden' : ''}`}>Orienta, pero no sustituye a un abogado. En esta demostración sigue un guion de preguntas, sin IA.</p>
+      <div className="border-t border-linea px-6 py-4 sm:px-8">
+      <div className="flex items-center justify-between gap-3">
+        <p className={`text-[13px] leading-snug text-gris ${asunto ? 'hidden' : ''}`}>Orienta, pero no sustituye a un abogado. {RECEPCION_ACTIVA ? 'Sigue un guion de preguntas, y la IA solo interviene si usted lo pide.' : 'En esta demostración sigue un guion de preguntas, sin IA.'}</p>
         {asunto && <button type="button" className="boton boton-discreto -ml-2.5" onClick={volver}>Volver</button>}
-        {asunto && fase !== 'pregunta' && (
+        {pensando && <button type="button" className="boton" onClick={olvidarIA}>Seguir sin la IA</button>}
+        {asunto && fase !== 'pregunta' && !pensando && (
           <button type="submit" form="paso" className="boton boton-lleno" disabled={fase === 'cita' && !huecos}>{fase !== 'resumen' ? 'Continuar' : enviando ? 'Enviando…' : 'Confirmar y enviar'}</button>
         )}
+      </div>
+      {/* Un solo botón que cambia: así no se pierde el foco al pulsarlo. */}
+      <p className="mt-2 text-[14px]">
+        <span role="status">{persona && 'Ha pedido que le atienda una persona. '}</span>
+        <button type="button" className="enlace py-1" onClick={persona ? quitarPersona : pedirPersona}>{persona ? 'Quitar' : 'Prefiero que me atienda una persona'}</button>
+      </p>
       </div>
     </>
   )

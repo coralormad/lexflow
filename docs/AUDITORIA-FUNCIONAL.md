@@ -49,7 +49,7 @@
 
 ## Comprobado
 
-- 317 pruebas (ya unida con `mejora-interfaz`), tipos, lint y build. Incluyen dos despachos, tres roles y redondeos incómodos: el total de pantalla coincide con el de la base de datos.
+- 373 pruebas (ya unida con `mejora-interfaz`), tipos, lint y build. Incluyen dos despachos, tres roles y redondeos incómodos: el total de pantalla coincide con el de la base de datos.
 - `break-ui` pasado a las pantallas nuevas (30/12/2026): ocho fallos encontrados y corregidos. Los datos quedan en `scripts/peor-caso/`.
 - Copia y restauración ensayadas con las tablas nuevas, con huellas idénticas.
 - Recorrido en una réplica local a 320 y 1280 px: anotar, emitir, cobrar, rol de abogado, cronómetro y concepto de 270 letras sin espacios.

@@ -4,10 +4,11 @@ import type { Resumen } from '../dominio/consulta'
 export function ResumenConsulta({ resumen: r }: { resumen: Resumen }) {
   return (
     <div className="space-y-7">
+      {r.persona && <p className="rounded-[10px] bg-papel p-4 font-medium text-marino">Pide que le atienda una persona.</p>}
       {r.urgencias.length > 0 && (
         <section>
           <h3 className="text-[20px] text-alerta">Ver cuanto antes</h3>
-          <ul className="mt-2">{r.urgencias.map((u) => <li key={u} className="font-medium">{u}</li>)}</ul>
+          <ul className="mt-2">{r.urgencias.map((u) => <li key={u} className="mt-2 first:mt-0"><span className="font-medium">{u}</span>{r.frases[u] && <span className="block text-gris wrap-anywhere">Lo señala la IA por esta frase: «{r.frases[u]}»</span>}</li>)}</ul>
         </section>
       )}
       <section>
@@ -19,8 +20,8 @@ export function ResumenConsulta({ resumen: r }: { resumen: Resumen }) {
         <dl className="mt-2">
           {r.hechos.map((h) => (
             <div key={h.pregunta} className="flex flex-wrap justify-between gap-x-6 border-b border-linea py-2">
-              <dt className="text-gris">{h.pregunta}</dt>
-              <dd className="font-medium">{h.respuesta}</dd>
+              <dt className="text-gris wrap-anywhere">{h.pregunta}{h.deIA && ' (pregunta de la IA)'}</dt>
+              <dd className="font-medium wrap-anywhere">{h.respuesta}</dd>
             </div>
           ))}
         </dl>
