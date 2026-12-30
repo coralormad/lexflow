@@ -9,7 +9,10 @@ import { COLOR_PLAZO } from '../componentes/colorPlazo'
 import { Contactar } from '../componentes/Contactar'
 import { CumplirVencimiento } from '../componentes/CumplirVencimiento'
 import { FuenteDato } from '../componentes/FuenteDato'
+import { HorasYGastos } from '../componentes/HorasYGastos'
 import { Preguntar } from '../componentes/Preguntar'
+import { Procedimiento } from '../componentes/Procedimiento'
+import { useAutoria } from '../componentes/useEconomia'
 import { PonerAlDia } from '../componentes/PonerAlDia'
 import { Redactar } from '../componentes/Redactar'
 import { LeerDocumento } from '../componentes/LeerDocumento'
@@ -46,6 +49,7 @@ export function PantallaExpediente() {
   const [redactar, setRedactar] = useState(false)
   const [anotar, setAnotar] = useState<Novedad['tipo'] | null>(null)
   const e = expedientes.find((x) => x.id === id)
+  const autores = useAutoria(e?.id, e?.actuaciones.length ?? 0)
   if (!e) return <NoEncontrado />
   const conflictos = e.estado === 'abierto' ? conflictosSinRevisar(e, clientes, expedientes) : []
 
@@ -57,6 +61,7 @@ export function PantallaExpediente() {
   const indice = [
     { destino: '#documentos', nombre: 'Documentos', pendientes: 0 },
     { destino: '#cronologia', nombre: 'Cronología', pendientes: 0 },
+    { destino: '#economia', nombre: 'Horas y gastos', pendientes: 0 },
     { destino: '#ficha', nombre: 'Ficha', pendientes: 0 },
     ...(!cerrado || e.requeridos.length ? [{ destino: '#documentacion', nombre: 'Documentación necesaria', pendientes: faltan }] : []),
     ...(!cerrado || e.tareas.length ? [{ destino: '#tareas', nombre: 'Tareas', pendientes: porHacer }] : []),
@@ -147,11 +152,13 @@ export function PantallaExpediente() {
               {e.actuaciones.map((a) => (
                 <li key={a.id} className="grid gap-x-6 border-b border-linea py-3 sm:grid-cols-[120px_1fr]">
                   <time dateTime={a.fecha} className="text-gris">{fechaCorta(a.fecha)}</time>
-                  <span className="min-w-0 whitespace-pre-line wrap-anywhere">{a.texto}</span>
+                  <span className="min-w-0 whitespace-pre-line wrap-anywhere">{a.texto}{autores[a.id] && <span className="block text-[14px] text-gris">{autores[a.id]}</span>}</span>
                 </li>
               ))}
             </ol>
           </Seccion>
+
+          <Seccion id="economia" titulo="Horas y gastos"><HorasYGastos key={e.id} expediente={e} /></Seccion>
         </div>
 
         <div className="space-y-12">
@@ -172,6 +179,7 @@ export function PantallaExpediente() {
                   <dd className="wrap-anywhere">{mostrarValor(c, e.ficha[c])}<FuenteDato expediente={e} campo={c} /></dd>
                 </div>
               ))}
+              <Procedimiento expediente={e} />
               <div>
                 <dt className="text-[13px] text-gris">Materia y fase</dt>
                 <dd>{e.materia}, {e.fase.toLowerCase()}</dd>

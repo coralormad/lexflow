@@ -166,3 +166,16 @@ export const EXPEDIENTES: Expediente[] = [
     borrador: null,
   },
 ]
+
+/** Horas y gastos de ejemplo. `minuta` indica que se emite al instalar. */
+export const HORAS = [
+  { referencia: '2025/0147', fecha: '2026-12-10', minutos: 240, concepto: 'Inventario de bienes', precio: 95, facturable: true, minuta: true },
+  { referencia: '2025/0147', fecha: '2026-12-21', minutos: 120, concepto: 'Propuesta de reparto', precio: 95, facturable: true, minuta: true },
+  { referencia: '2026/0012', fecha: '2026-11-12', minutos: 330, concepto: 'Redacción de la demanda', precio: 90, facturable: true, minuta: false },
+  { referencia: '2026/0012', fecha: '2027-01-29', minutos: 30, concepto: 'Estudio de la diligencia de ordenación', precio: 90, facturable: true, minuta: false },
+  { referencia: '2026/0031', fecha: '2027-01-20', minutos: 60, concepto: 'Primera reunión', precio: 90, facturable: false, minuta: false },
+]
+export const GASTOS = [
+  { referencia: '2025/0147', fecha: '2026-12-11', concepto: 'Notas simples del registro', importe: 27.3, suplido: true, minuta: true },
+  { referencia: '2026/0012', fecha: '2026-11-13', concepto: 'Mensajería', importe: 14.8, suplido: false, minuta: false },
+]

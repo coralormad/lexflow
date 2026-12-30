@@ -32,6 +32,14 @@ const APARTADOS = [
     parrafos: ['Si está activado y quien usa el despacho pulsa «Escribir con IA», se envían a Anthropic la indicación que escriba, el texto que ya tenga el correo, que puede incluir el nombre del cliente, y los datos del expediente: título, fase, ficha, documentos pedidos y novedades. No se envían su NIF, su teléfono, su correo, las notas internas, ni el relato y las respuestas de su consulta.', 'La IA solo propone el texto. Una persona lo revisa y lo envía desde su propio correo.'],
   },
   {
+    titulo: 'Horas y minutas',
+    parrafos: ['El despacho puede anotar horas y gastos en un expediente y reunirlos en una minuta, que guarda una copia del nombre y el NIF del cliente. Cada abogado ve lo que ha anotado; las minutas solo las ven los socios y administración. No se envían a nadie ni a ninguna IA.'],
+  },
+  {
+    titulo: 'Dictado por voz',
+    parrafos: ['Si quien usa el despacho pulsa «Dictar», el navegador convierte su voz en texto. Algunos navegadores, como Chrome, envían para ello el audio a su proveedor. LexFlow recibe solo el texto y no guarda el audio.'],
+  },
+  {
     titulo: 'Google Calendar',
     parrafos: ['Si está activado y quien usa el despacho decide conectar su cuenta, se envían a Google las tareas pendientes: título, fecha, referencia del expediente y responsable. Un título escrito a mano puede mencionar a alguien.', 'Si pide cita y el despacho la confirma con su cuenta conectada, Google recibe también su nombre, su correo y la hora, y le envía una invitación. Su relato y sus respuestas no se envían.', 'LexFlow solo accede a los calendarios que crea. El permiso se guarda cifrado hasta que el despacho se desconecta.'],
   },
@@ -41,7 +49,7 @@ const APARTADOS = [
   },
   {
     titulo: 'En su navegador',
-    parrafos: ['No hay cookies de publicidad ni de medición. Se recuerda si ya ha visto el aviso del asistente, hasta que cierra la pestaña. Quien entra con la cuenta del despacho también guarda su sesión, hasta que pulsa Salir. Si conecta Google Calendar, la biblioteca de Google que abre su ventana puede usar sus propias cookies.'],
+    parrafos: ['No hay cookies de publicidad ni de medición. Se recuerda si ya ha visto el aviso del asistente, hasta que cierra la pestaña. Quien entra con la cuenta del despacho también guarda su sesión, hasta que pulsa Salir, el último precio por hora y el cronómetro de cada expediente. Si conecta Google Calendar, la biblioteca de Google que abre su ventana puede usar sus propias cookies.'],
   },
 ]
 

@@ -43,6 +43,12 @@ export function crearCalendario(entradas: EntradaAgenda[], ahora: Date) {
       `SUMMARY:${escapar(`${x.tipo === 'tarea' ? 'Tarea' : 'Vence'}: ${x.texto} (${x.expediente.referencia})`)}`,
       `DESCRIPTION:${escapar(`Expediente ${x.expediente.referencia}. Responsable: ${x.expediente.responsable}`)}`,
       'TRANSP:TRANSPARENT',
+      // A las 9:00 del día anterior. Cada programa decide si respeta la alarma de un archivo.
+      'BEGIN:VALARM',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${escapar(`Mañana: ${x.texto} (${x.expediente.referencia})`)}`,
+      'TRIGGER:-PT15H',
+      'END:VALARM',
       'END:VEVENT',
     ]),
     'END:VCALENDAR',

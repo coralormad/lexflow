@@ -5,7 +5,7 @@ import { useEstado } from '../estado'
 import { salir } from '../sesion'
 import { BuscarTodo } from './BuscarTodo'
 
-const SECCIONES = [['/radar', 'Radar'], ['/llamada', 'Llamada'], ['/agenda', 'Agenda'], ['/consultas', 'Consultas'], ['/expedientes', 'Expedientes'], ['/clientes', 'Clientes'], ['/documentos', 'Documentos']] as const
+const SECCIONES = [['/radar', 'Radar'], ['/llamada', 'Llamada'], ['/agenda', 'Agenda'], ['/consultas', 'Consultas'], ['/expedientes', 'Expedientes'], ['/clientes', 'Clientes'], ['/documentos', 'Documentos'], ['/economia', 'Horas y minutas']] as const
 
 export function Marco() {
   const { pathname, hash } = useLocation()

@@ -7,6 +7,7 @@ import citas from '../migrations/20261229000300_citas.sql?raw'
 import google from '../migrations/20261229000400_google.sql?raw'
 import correos from '../migrations/20261229000500_correos.sql?raw'
 import puesta from '../migrations/20261229000600_puesta_al_dia.sql?raw'
+import economia from '../migrations/20261230000000_economia.sql?raw'
 import instalar from '../instalar.sql?raw'
 import { CLIENTES, CONSULTAS, EXPEDIENTES } from '../../src/datos/demo'
 import { anadirDocumento } from '../../src/dominio/archivos'
@@ -21,7 +22,7 @@ const B = '00000000-0000-4000-8000-00000000000b'
 const ANA = '00000000-0000-4000-8000-0000000000a1'
 const BLAS = '00000000-0000-4000-8000-0000000000b1'
 const SIN_PERFIL = '00000000-0000-4000-8000-0000000000c1'
-const TABLAS = ['despachos', 'perfiles', 'clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'lecturas', 'consultas', 'invitaciones']
+const TABLAS = ['despachos', 'perfiles', 'clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'lecturas', 'consultas', 'invitaciones', 'horas', 'gastos', 'minutas']
 
 let db: PGlite
 let clienteA = ''
@@ -76,10 +77,12 @@ beforeAll(async () => {
   await db.exec(google)
   await db.exec(correos)
   await db.exec(puesta)
+  await db.exec(economia)
   await db.exec(`
     insert into auth.users values ('${ANA}'), ('${BLAS}'), ('${SIN_PERFIL}');
     insert into despachos (id, nombre, fecha_simulada, recibe_consultas) values ('${A}', 'A', '2027-02-08', true), ('${B}', 'B', null, false);
     insert into perfiles (id, despacho_id, nombre) values ('${ANA}', '${A}', 'Ana'), ('${BLAS}', '${B}', 'Blas');
+    update perfiles set rol = 'socio';
     insert into consultas (despacho_id, fecha, asunto, relato, nombre, email) values ('${A}', '2027-02-07', 'otro', 'x', 'x', 'x'), ('${B}', '2027-02-07', 'otro', 'x', 'x', 'x');
     insert into invitaciones (consulta_id, despacho_id, usuario_id) select id, despacho_id, '${BLAS}' from consultas where despacho_id = '${B}';
   `)
@@ -94,6 +97,9 @@ beforeAll(async () => {
     await como(u, `insert into borradores (expediente_id, asunto, texto) values ($1, 'x', 'x')`, [e])
     const doc = (await como(u, `insert into documentos (expediente_id, titulo, tipo, fecha) values ($1, 'x', 'x', '2027-01-01') returning id`, [e])).rows[0]!.id
     await como(u, `insert into extracciones (documento_id, campo, valor, cita) values ($1, 'cuantia', '1', 'x')`, [doc])
+    await como(u, `insert into horas (expediente_id, fecha, minutos, concepto, precio) values ($1, '2027-01-01', 60, 'x', 100)`, [e])
+    await como(u, `insert into gastos (expediente_id, fecha, concepto, importe, suplido) values ($1, '2027-01-01', 'x', 1, false)`, [e])
+    await como(u, 'select emitir_minuta($1, 21, 0, 121)', [e])
     await como(u, `insert into documentos_requeridos (expediente_id, nombre) values ($1, 'x')`, [e])
   }
 }, 30_000)

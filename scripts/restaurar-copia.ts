@@ -52,7 +52,7 @@ await db.query('insert into auth.users values ($1)', [usuario])
 await db.exec("set timezone = 'UTC'")
 await db.exec(sql)
 
-const ORDEN: Record<string, string> = { 'public.borradores': 'expediente_id', 'private.contadores': 'despacho_id, anio' }
+const ORDEN: Record<string, string> = { 'public.borradores': 'expediente_id', 'private.contadores': 'despacho_id, anio', 'private.contadores_minutas': 'despacho_id, anio' }
 let iguales = true
 for (const t of copia.filter((x) => tablas.includes(x.tabla))) {
   const { rows } = await db.query<{ n: number; h: string }>(

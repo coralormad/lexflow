@@ -1,7 +1,7 @@
 /** Une las migraciones y los datos ficticios en supabase/instalar.sql. Uso: npm run instalacion */
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { CLIENTES, CONSULTAS, EXPEDIENTES, HOY } from '../src/datos/demo.ts'
+import { CLIENTES, CONSULTAS, EXPEDIENTES, GASTOS, HORAS, HOY } from '../src/datos/demo.ts'
 
 const uuid = (...partes: string[]) => {
   const h = createHash('sha1').update(partes.join('/')).digest('hex')
@@ -29,6 +29,18 @@ const contadores = Object.entries(Object.groupBy(EXPEDIENTES, (e) => e.referenci
 const anioActual = HOY.slice(0, 4)
 if (!contadores.some(([anio]) => anio === anioActual)) contadores.push([anioActual, 0])
 
+/** Primero lo que va en una minuta y su emisión; después, lo pendiente. */
+const apuntes = (minuta: boolean) => [
+  ...HORAS.filter((h) => h.minuta === minuta).map((h) => `insert into public.horas (id, expediente_id, fecha, minutos, concepto, precio, facturable) values ('${uuid('hora', h.referencia, h.concepto)}', '${uuid('expediente', h.referencia)}', '${h.fecha}', ${h.minutos}, ${texto(h.concepto)}, ${h.precio}, ${h.facturable});`),
+  ...GASTOS.filter((g) => g.minuta === minuta).map((g) => `insert into public.gastos (id, expediente_id, fecha, concepto, importe, suplido) values ('${uuid('gasto', g.referencia, g.concepto)}', '${uuid('expediente', g.referencia)}', '${g.fecha}', ${texto(g.concepto)}, ${g.importe}, ${g.suplido});`),
+].join('\n')
+const conMinuta = [...new Set([...HORAS, ...GASTOS].filter((x) => x.minuta).map((x) => x.referencia))]
+const emitir = conMinuta.map((r) => {
+  const base = HORAS.filter((h) => h.referencia === r && h.minuta).reduce((t, h) => t + (h.minutos * h.precio) / 60, 0)
+  const suplidos = GASTOS.filter((g) => g.referencia === r && g.minuta).reduce((t, g) => t + g.importe, 0)
+  return `select public.emitir_minuta('${uuid('expediente', r)}', 21, 0, ${(base * 1.21 + suplidos).toFixed(2)});`
+}).join('\n')
+
 const datos = `-- Datos ficticios. El usuario se crea antes en Authentication, nunca aquí.
 do $$
 begin
@@ -42,6 +54,9 @@ insert into public.perfiles (id, despacho_id, nombre, rol) select id, '${DESPACH
 select set_config('request.jwt.claim.sub', id::text, true), set_config('request.jwt.claims', json_build_object('sub', id)::text, true) from auth.users;
 ${clientes.map((c) => `select public.guardar_cliente(${json(c)});`).join('\n')}
 ${expedientes.map((e) => `select public.guardar_expediente(${json(e)});\nupdate public.expedientes set referencia = ${texto(e.referencia)} where id = '${e.id}';`).join('\n')}
+${apuntes(true)}
+${emitir}
+${apuntes(false)}
 insert into private.contadores values ${contadores.map(([a, n]) => `('${DESPACHO}', ${a}, ${n})`).join(', ')}
 on conflict (despacho_id, anio) do update set ultimo = excluded.ultimo;
 insert into public.consultas (id, despacho_id, fecha, asunto, respuestas, relato, tiene, nombre, email) values

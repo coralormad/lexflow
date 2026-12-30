@@ -5,8 +5,10 @@ import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector, Texto } from '../componentes/Campo'
 import { EnlaceCorreo } from '../componentes/EnlaceCorreo'
 import { Flecha } from '../componentes/Flecha'
+import { HOY } from '../datos/demo'
 import { enlaceTelefono } from '../dominio/formato'
 import { coincide, datosDeCliente, leerCliente, type Errores, type FormularioCliente } from '../dominio/gestion'
+import { exportarCliente } from '../dominio/rgpd'
 import type { Cliente } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { ListaExpedientes } from './Expedientes'
@@ -46,6 +48,15 @@ export function Clientes() {
       </div>
     </>
   )
+}
+
+function descargar(nombre: string, texto: string) {
+  const url = URL.createObjectURL(new Blob([texto], { type: 'application/json' }))
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = nombre
+  enlace.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 export function PantallaCliente() {
@@ -94,6 +105,8 @@ export function PantallaCliente() {
               </div>
             ))}
           </dl>
+          <button type="button" className="boton mt-6" onClick={() => descargar(`datos-${c.nif || 'cliente'}.json`, exportarCliente(c, expedientes, HOY))}>Descargar sus datos</button>
+          <p className="mt-2 text-[14px] text-gris">Para una petición de acceso o portabilidad (RGPD). Sin notas internas. Revísalo antes de entregarlo: puede nombrar a otras personas.</p>
         </section>
       </div>
     </>

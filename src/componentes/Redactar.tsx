@@ -4,6 +4,7 @@ import { archivoDeTexto, huecos, PLANTILLAS, type Texto as TextoPlantilla } from
 import { calcularSenales } from '../dominio/radar'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
+import { Dictar, unirDictado } from './Dictar'
 import { Campo, enfocarError, Selector, Texto } from './Campo'
 import { ElegirCorreo, EnlaceCorreo } from './EnlaceCorreo'
 import { EscribirConIA } from './EscribirConIA'
@@ -77,6 +78,7 @@ export function Redactar({ expediente: e, alCerrar }: { expediente: Expediente; 
         {correo && <EscribirConIA key={id} expediente={e} proposito={plantilla.nombre} actual={t} alEscribir={cambiar} />}
         <Campo id="asunto" etiqueta={correo ? 'Asunto' : 'Título'} maxLength={180} autoComplete="off" value={t.asunto} error={error.asunto} onChange={(ev) => cambiar({ asunto: ev.target.value })} />
         <Texto id="cuerpo" etiqueta="Texto" rows={13} maxLength={LARGO} value={t.cuerpo} error={error.cuerpo} onChange={(ev) => cambiar({ cuerpo: ev.target.value })} />
+        <Dictar key={`voz-${id}`} alDictar={(texto) => cambiar({ cuerpo: unirDictado(t.cuerpo, texto, LARGO) })} />
         <p className={quedan ? 'font-medium text-aviso' : 'text-ok'}>{quedan ? `${quedan === 1 ? 'Queda 1 dato' : `Quedan ${quedan} datos`} por completar: busca [COMPLETAR].` : 'No quedan datos por completar.'}</p>
         <p role="status" className="min-h-6 text-[14px] text-ok">{aviso}</p>
         <p role="alert" className="text-alerta">{intentado && !guardando && fallo}</p>
