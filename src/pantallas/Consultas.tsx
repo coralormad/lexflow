@@ -30,6 +30,7 @@ export function Consultas() {
                 <h2 className="text-[30px] leading-tight wrap-anywhere">{r.titulo}</h2>
                 <p className="mt-1 text-gris wrap-anywhere">{c.nombre}, {fechaCorta(c.fecha)}</p>
                 {r.urgencias.map((u) => <p key={u} className="mt-3 font-medium text-alerta">{u}</p>)}
+                {r.persona && <p className="mt-3 font-medium text-marino">Pide que le atienda una persona</p>}
                 {c.cita && <p className={`mt-3 font-medium ${ESTADO_CITA[c.cita.estado].color}`}>{ESTADO_CITA[c.cita.estado].nombre}: {textoCita(c.cita)}</p>}
                 <p className="mt-3 line-clamp-2 max-w-[75ch] wrap-anywhere">«{r.relato}»</p>
                 <p className="mt-3 text-gris">Dice tener {r.tiene.length} de {r.tiene.length + r.faltan.length} documentos</p>

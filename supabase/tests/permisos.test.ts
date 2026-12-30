@@ -7,6 +7,7 @@ import citas from '../migrations/20261229000300_citas.sql?raw'
 import google from '../migrations/20261229000400_google.sql?raw'
 import correos from '../migrations/20261229000500_correos.sql?raw'
 import puesta from '../migrations/20261229000600_puesta_al_dia.sql?raw'
+import recepcion from '../migrations/20261230000100_recepcion.sql?raw'
 import instalar from '../instalar.sql?raw'
 import { CLIENTES, CONSULTAS, EXPEDIENTES } from '../../src/datos/demo'
 import { anadirDocumento } from '../../src/dominio/archivos'
@@ -21,7 +22,7 @@ const B = '00000000-0000-4000-8000-00000000000b'
 const ANA = '00000000-0000-4000-8000-0000000000a1'
 const BLAS = '00000000-0000-4000-8000-0000000000b1'
 const SIN_PERFIL = '00000000-0000-4000-8000-0000000000c1'
-const TABLAS = ['despachos', 'perfiles', 'clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'lecturas', 'consultas', 'invitaciones']
+const TABLAS = ['despachos', 'perfiles', 'clientes', 'expedientes', 'actuaciones', 'tareas', 'documentos_requeridos', 'borradores', 'documentos', 'extracciones', 'lecturas', 'recepciones', 'consultas', 'invitaciones']
 
 let db: PGlite
 let clienteA = ''
@@ -76,12 +77,14 @@ beforeAll(async () => {
   await db.exec(google)
   await db.exec(correos)
   await db.exec(puesta)
+  await db.exec(recepcion)
   await db.exec(`
     insert into auth.users values ('${ANA}'), ('${BLAS}'), ('${SIN_PERFIL}');
     insert into despachos (id, nombre, fecha_simulada, recibe_consultas) values ('${A}', 'A', '2027-02-08', true), ('${B}', 'B', null, false);
     insert into perfiles (id, despacho_id, nombre) values ('${ANA}', '${A}', 'Ana'), ('${BLAS}', '${B}', 'Blas');
     insert into consultas (despacho_id, fecha, asunto, relato, nombre, email) values ('${A}', '2027-02-07', 'otro', 'x', 'x', 'x'), ('${B}', '2027-02-07', 'otro', 'x', 'x', 'x');
     insert into invitaciones (consulta_id, despacho_id, usuario_id) select id, despacho_id, '${BLAS}' from consultas where despacho_id = '${B}';
+    insert into recepciones (despacho_id) values ('${B}');
   `)
   clienteA = await crearCliente(ANA, 'Cliente A')
   clienteB = await crearCliente(BLAS, 'Cliente B')
@@ -533,5 +536,44 @@ describe('puesta al día con IA', () => {
     for (let i = 2; i < 20; i++) await pedir(ANA, e)
     await expect(pedir(ANA, e)).rejects.toMatchObject({ code: 'LX429' })
     await expect(como(ANA, 'select iniciar_correo($1)', [e])).rejects.toMatchObject({ code: 'LX429' })
+  })
+})
+
+describe('recepción con IA', () => {
+  const abrir = async () => String((await como(null, 'select iniciar_recepcion() as r')).rows[0]!.r)
+  const cerrar = (id: string, u: string | null = null) => como(u, `select cerrar_recepcion($1, 'haiku', 900, 120)`, [id])
+  beforeEach(() => db.exec('delete from recepciones where despacho_id = (select id from despachos where recibe_consultas)'))
+
+  it('sin cuenta se abre y se cierra una vez, solo con el gasto, y nadie sin cuenta lo ve', async () => {
+    const id = await abrir()
+    await cerrar(id)
+    await expect(cerrar(id)).rejects.toThrow(/no está abierta/)
+    await expect(cerrar(crypto.randomUUID())).rejects.toThrow(/no está abierta/)
+    await expect(como(null, 'select * from recepciones')).rejects.toThrow(/permission denied/)
+    await expect(como(null, `insert into recepciones (despacho_id) values ('${A}')`)).rejects.toThrow(/permission denied/)
+    const { rows } = await como(ANA, 'select * from recepciones')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ despacho_id: A, modelo: 'haiku', tokens_entrada: 900, tokens_salida: 120 })
+    expect(Object.keys(rows[0]!).sort()).toEqual(['despacho_id', 'id', 'iniciada_en', 'modelo', 'terminada_en', 'tokens_entrada', 'tokens_salida'])
+    await expect(como(ANA, 'delete from recepciones')).rejects.toThrow(/permission denied/)
+  })
+
+  it('se para a las 30 por hora y a las 150 por día, sin gastar el límite del despacho', async () => {
+    await db.exec(`insert into recepciones (despacho_id) select '${A}' from generate_series(1, 30)`)
+    await expect(abrir()).rejects.toThrow(/Demasiados/)
+    await db.exec('delete from lecturas')
+    const e = String((await crearExpediente(ANA, clienteA)).id)
+    await como(ANA, 'select iniciar_puesta($1)', [e])
+    await db.exec(`update recepciones set iniciada_en = now() - interval '2 hours'`)
+    await abrir()
+    await db.exec(`insert into recepciones (despacho_id, iniciada_en) select '${A}', now() - interval '3 hours' from generate_series(1, 120)`)
+    await expect(abrir()).rejects.toThrow(/Demasiados/)
+  })
+
+  it('agotada la IA, la consulta se sigue pudiendo enviar con lo añadido', async () => {
+    await db.exec(`insert into recepciones (despacho_id) select '${A}' from generate_series(1, 30)`)
+    const largo = { ...Object.fromEntries([1, 2, 3].map((n) => [`ia:¿${n}${'a'.repeat(157)}?`, 'b'.repeat(250)])), 'senal:peligro': 'c'.repeat(200), 'senal:laboral': 'd'.repeat(200), 'senal:judicial': 'e'.repeat(200), persona: 'Sí', hecho: 'x'.repeat(200) }
+    await como(null, `select enviar_consulta('laboral', $1, 'Me despidieron ayer mismo.', '{}', 'Iris', 'iris@example.com')`, [largo])
+    expect((await cargar(ANA)).consultas.find((c) => c.nombre === 'Iris')!.respuestas).toEqual(largo)
   })
 })

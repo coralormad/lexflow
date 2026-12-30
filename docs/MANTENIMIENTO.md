@@ -61,7 +61,7 @@ node scripts/restaurar-copia.ts copias/<fecha>.json
 
 El programa restaura la copia en una base de datos temporal, en tu ordenador, y la compara tabla a tabla. Si coincide, crea `copias/<fecha>-restaurar.sql`.
 
-**No se copian** las contraseñas, la conexión con Google ni los archivos subidos. Tras restaurar hay que volver a conectar Google, y las invitaciones ya enviadas se retiran a mano en su calendario. Descarga los archivos desde **Storage → documentos** y conserva sus carpetas: la aplicación los busca por esa ruta. Guarda las copias en un lugar privado.
+**No se copian** las contraseñas, la conexión con Google, el registro de usos de la recepción con IA (solo el gasto) ni los archivos subidos. Tras restaurar hay que volver a conectar Google, y las invitaciones ya enviadas se retiran a mano en su calendario. Descarga los archivos desde **Storage → documentos** y conserva sus carpetas: la aplicación los busca por esa ruta. Guarda las copias en un lugar privado.
 
 ## Recuperar los datos
 

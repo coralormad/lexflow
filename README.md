@@ -33,7 +33,8 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Resumen del expediente con IA.** Con un botón dice en qué punto está el asunto, qué no cuadra entre los documentos, qué hechos faltan en la cronología y qué tareas convienen. Cada frase enlaza a su fuente y dice cuánto fiarse: cita comprobada, según lo anotado, según varias fuentes o sugerencia. Lo que no tiene fuente no se enseña, y se dice cuánto se ha descartado. Nada se añade sin pulsar.
 - **Plantillas.** Correos y escritos rellenos con la ficha. Lo que falta queda marcado como [COMPLETAR], y avisa si un documento contradice la ficha. El borrador se guarda en el expediente.
 - **Conflicto de intereses.** Al abrir un expediente comprueba sola si la parte contraria es cliente del despacho, o si el cliente fue parte contraria en otro asunto, aunque el nombre esté escrito de otra forma. El abogado decide y queda anotado.
-- **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente.
+- **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente. En cualquier paso se puede pedir que atienda una persona.
+- **Recepción con IA** (programada, sin activar). Si el cliente marca la casilla, la IA lee su relato y propone el tema, hasta tres preguntas, los documentos útiles y las señales de urgencia, con la frase que las apoya. Él confirma. Si la IA falla o se agota, sigue el guion.
 
 ### Un recorrido de cinco minutos
 
@@ -63,7 +64,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Tareas en Google Calendar | Real: activada en la web publicada y con la conexión probada con una cuenta de Google. En un solo sentido y con la Agenda abierta. Mientras el proyecto de Google esté en modo Prueba, las cuentas no autorizadas reciben un error 403; la descarga de la agenda no necesita cuenta |
 | Asistente del expediente | Reglas y búsqueda de palabras, sin IA. No entiende cualquier pregunta |
 | Plantillas | Textos de ejemplo. Debe revisarlos un abogado antes de usarlos |
-| Asistente de la web pública | Sigue un guion de preguntas, sin IA |
+| Asistente de la web pública | Sigue un guion de preguntas. La recepción con IA está programada y probada con una IA imitada: falta probarla con la real y activarla |
 | Fecha | Simulada: 8 de febrero de 2027, para que los avisos no cambien de un día a otro |
 
 ## Cómo se organiza
@@ -76,7 +77,7 @@ src/datos         Datos ficticios y única puerta de entrada a Supabase
 src/pantallas     Una pantalla por archivo
 src/componentes   Piezas compartidas
 supabase/migrations   Tablas, permisos y funciones
-supabase/functions    Lectura, resumen y correos con IA, y conexión con Google (servidor)
+supabase/functions    Lectura, resumen, correos y recepción con IA, y conexión con Google (servidor)
 supabase/tests        Pruebas de permisos entre dos despachos
 ```
 
@@ -93,11 +94,14 @@ supabase/tests        Pruebas de permisos entre dos despachos
 
 - **La IA no dice cuánta confianza merece: lo calcula el código.** Una frase del resumen se descarta si su cita no existe o si lleva una fecha, una cifra, un plazo, una ley o un nombre que no están en su fuente. No detecta una frase que interprete mal una cita verdadera ni una basada en una orden escondida en un documento: por eso la revisa una persona.
 
+- **En la recepción, la IA suma y nunca quita.** Las urgencias de las reglas se conservan aunque proponga otro tema. Las dudas sobre precio, citas o privacidad se contestan con textos fijos: la IA solo elige cuál. El código descarta las preguntas que piden datos personales, citan leyes o añaden cifras, pero no reconoce todas las formas de dar un consejo.
+
 ### Seguridad
 
 - Cada despacho solo ve lo suyo. Lo impone la base de datos (RLS), no la pantalla.
 - Los archivos están en un almacén privado y se abren con un enlace que caduca en un minuto.
 - Sin cuenta solo se puede enviar una consulta, con límites de tamaño y de cantidad.
+- La recepción es la única IA que se usa sin cuenta. Tiene su propia clave y su propio límite (30 usos por hora y 150 al día), y no ve datos del despacho: un abuso solo deja la web con su guion.
 - La consulta pública enlaza a una página que explica qué se guarda, dónde y quién lo ve.
 - Las claves secretas viven en el servidor. La de Supabase que usa el navegador está pensada para ser pública.
 - Las instrucciones de la IA le indican que trate los documentos como datos y no siga órdenes escritas en ellos.
@@ -167,7 +171,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 284 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 340 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
@@ -209,5 +213,7 @@ El texto del documento y el nombre del cliente se envían a Anthropic. La aplica
 **Correos con IA.** Usan la misma clave y comparten el máximo de 20 usos por hora. Aplica la migración `20261229000500_correos.sql`, publica `supabase/functions/escribir-correo/index.ts` con el nombre `escribir-correo`, también con **Verify JWT** apagado, y pon `VITE_CORREO_IA=si`. Sin esa variable, el botón no aparece.
 
 **Resumen del expediente.** También comparte la clave y el máximo por hora. Aplica la migración `20261229000600_puesta_al_dia.sql`, publica `supabase/functions/poner-al-dia/index.ts` con el nombre `poner-al-dia`, con **Verify JWT** apagado, y pon `VITE_PUESTA_IA=si`. Costó entre 0,01 y 0,03 USD por resumen en expedientes cortos. Para repetir la prueba, usa los tres expedientes de [`puesta-al-dia.json`](docs/ejemplos/puesta-al-dia.json), que trae la respuesta esperada de cada uno.
+
+**Recepción en la web pública.** Usa otra clave, con su propio límite de gasto: guárdala como secreto `ANTHROPIC_API_KEY_RECEPCION`. Aplica la migración `20261230000100_recepcion.sql`, publica `supabase/functions/recepcion/index.ts` con el nombre `recepcion`, con **Verify JWT** apagado, y pon `VITE_RECEPCION_IA=si`. La página de Privacidad cambia sola al activarla. Antes, pruébala con los veinte relatos de [`recepcion.json`](docs/ejemplos/recepcion.json), que trae la respuesta esperada de cada uno.
 
 </details>
