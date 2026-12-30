@@ -56,10 +56,8 @@
 
 **Sin comprobar:** dictado con voz real (solo con un reconocimiento imitado), alarma en cada calendario, impresión en papel, móvil real y la base de datos publicada.
 
-## Para publicarlo
+## Publicación
 
-1. Hecho: unida con `mejora-interfaz` el 30/12/2026. Falta llevarla a `main`.
-2. Hacer una copia y aplicar `supabase/migrations/20261230000000_economia.sql`. Sin ella, la web funciona y esta parte avisa de que falta.
-3. Ejecutar `supabase/tests/aislamiento-real.sql`.
+Publicado el 30/12/2026 (PR 2), con la migración `20261230000000_economia.sql` aplicada. Las correcciones de `break-ui` van aparte y no necesitan migración.
 
-La base publicada empezará sin horas: las de ejemplo solo se cargan en una instalación nueva.
+La base publicada empezó sin horas: las de ejemplo solo se cargan en una instalación nueva.
