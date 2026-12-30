@@ -28,9 +28,9 @@ export interface Duda { id: string; pregunta: string; respuesta: string }
 /** Respuestas aprobadas por el despacho. La IA elige cuál enseñar; nunca las redacta. */
 export const DUDAS: Duda[] = [
   { id: 'coste', pregunta: '¿Cuánto cuesta?', respuesta: 'Recibirá por escrito las opciones y el coste previsto antes de decidir. Este asistente no puede darle un precio.' },
-  { id: 'respuesta', pregunta: '¿Cuándo me responderán?', respuesta: 'Un abogado le responderá en menos de 24 horas laborables.' },
+  { id: 'respuesta', pregunta: '¿Cuándo me responderán?', respuesta: 'Un abogado le responderá, como muy tarde, el siguiente día laborable.' },
   { id: 'cita', pregunta: '¿Puedo pedir cita?', respuesta: 'Sí. Enseguida podrá proponer un día y una hora, y el despacho tendrá que confirmarla.' },
-  { id: 'privacidad', pregunta: '¿Quién va a leer esto?', respuesta: 'El despacho, y solo si usted confirma el envío al final. En la página de Privacidad se explica qué se guarda y quién lo ve.' },
+  { id: 'privacidad', pregunta: '¿Quién va a leer esto?', respuesta: 'Si marcó la casilla, la IA de Anthropic ya ha leído su relato. El despacho solo lo recibirá si usted confirma el envío. Más detalles en Privacidad.' },
   { id: 'documentos', pregunta: '¿Y si me falta algún documento?', respuesta: 'Puede continuar igualmente. En el siguiente paso solo marcará los que ya tiene.' },
   { id: 'consejo', pregunta: '¿Tengo razón? ¿Qué plazo tengo? ¿Me corresponde algo?', respuesta: 'Eso tiene que valorarlo un abogado. Este asistente no da consejo jurídico. Si cree que hay un plazo, no espere: dígalo en su relato y contacte cuanto antes.' },
 ]

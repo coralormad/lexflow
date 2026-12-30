@@ -150,7 +150,8 @@ Es una muestra pequeña y escrita para esta prueba: no demuestra que acierte sie
 |---|---|
 | **Claude Code** (Claude, de Anthropic) | Plan, programación, pruebas, revisión de las pantallas con datos extremos y documentación. El alcance y el diseño se aprobaron antes de programar cada parte |
 | **Higgsfield** | Las seis fotografías de la portada. Son imágenes generadas, no fotografías reales |
-| **Claude Sonnet 5.6** (API) | Lectura de documentos y propuesta de correos dentro de la aplicación |
+| **Claude Sonnet 5.6** (API) | Lectura de documentos, resumen del expediente y propuesta de correos dentro de la aplicación |
+| **Claude Haiku 5.5** (API) | Recepción en la web pública: lee el relato si el cliente marca la casilla |
 
 ## Qué mejoraría
 

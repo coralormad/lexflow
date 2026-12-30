@@ -160,7 +160,7 @@ export function Portada() {
           <div className="grid rounded-bloque bg-crema px-7 gap-x-16 gap-y-10 py-16 lg:px-16 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:py-24">
             <h2 className="max-w-[14ch] text-[clamp(40px,5.2vw,78px)] leading-[1.08] tracking-[-0.02em]">Cuéntenos qué ocurre</h2>
             <div>
-              <p className="max-w-[42ch] text-[17px] leading-relaxed">Escríbanos unas líneas. Un abogado le responderá en menos de 24 horas laborables.</p>
+              <p className="max-w-[42ch] text-[17px] leading-relaxed">Escríbanos unas líneas. Un abogado le responderá, como muy tarde, el siguiente día laborable.</p>
               <a href={`mailto:${DESPACHO.correo}`} className="boton boton-lleno boton-grande mt-8">Escribir al despacho</a>
               <p className="mt-4 text-gris">{DESPACHO.correo}</p>
             </div>
