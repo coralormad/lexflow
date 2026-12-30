@@ -22,7 +22,7 @@ export interface ResultadoPuesta {
 }
 
 /** La calcula el código: un porcentaje dicho por la IA parece preciso y no lo es. */
-export type Confianza = 'comprobado' | 'anotado' | 'deduccion'
+export type Confianza = 'comprobado' | 'anotado' | 'varias' | 'deduccion'
 
 export interface FuenteValida { texto: string; destino: string; cita: string }
 export interface Frase { texto: string; confianza: Confianza; fuentes: FuenteValida[] }
@@ -105,7 +105,7 @@ export function comprobarPuesta(e: Expediente, r: ResultadoPuesta, hoy: string):
     if (quitados.length || nombres.some((n) => n.split(/\s+/).some((p) => !conocidas.has(llano(p))))) return null
     if ((limpio.match(DIA_EN_LETRA) ?? []).some((f) => !llano(origen).includes(llano(f)))) return null
     const documentos = new Set(apoyos.map((a) => a.documento))
-    const confianza = documentos.size > 1 || (apoyos.length > 1 && documentos.has(null)) ? 'deduccion' : documentos.has(null) ? 'anotado' : 'comprobado'
+    const confianza = documentos.size > 1 || (apoyos.length > 1 && documentos.has(null)) ? 'varias' : documentos.has(null) ? 'anotado' : 'comprobado'
     return { frase: { texto: limpio, confianza, fuentes: apoyos.map(({ texto: t, destino, cita }) => ({ texto: t, destino, cita })) }, apoyos }
   }
 

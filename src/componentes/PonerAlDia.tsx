@@ -19,6 +19,8 @@ const FALLOS: Partial<Record<MotivoFallo, string>> = {
 const CONFIANZA: Record<Confianza, { texto: string; color: string }> = {
   comprobado: { texto: 'Cita comprobada', color: 'text-ok' },
   anotado: { texto: 'Según lo anotado', color: 'text-gris' },
+  varias: { texto: 'Según varias fuentes', color: 'text-gris' },
+  // Solo en tareas y contradicciones: si casi todo avisara, nadie haría caso del aviso.
   deduccion: { texto: 'Sugerencia, compruébala', color: 'text-aviso' },
 }
 

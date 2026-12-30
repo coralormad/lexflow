@@ -30,7 +30,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
 - **Asistente del expediente.** Responde a «¿qué falta?», «¿qué vence?» o «¿cuándo se presentó la demanda?» con lo que hay en el expediente y enlaza al dato. Si no lo encuentra, lo dice.
-- **Resumen del expediente con IA** (sin activar). Con un botón dice en qué punto está el asunto, qué no cuadra entre los documentos, qué hechos faltan en la cronología y qué tareas convienen. Cada frase enlaza a su fuente y dice cuánto fiarse: cita comprobada, según lo anotado o sugerencia. Lo que no tiene fuente no se enseña, y se dice cuánto se ha descartado. Nada se añade sin pulsar.
+- **Resumen del expediente con IA** (sin activar). Con un botón dice en qué punto está el asunto, qué no cuadra entre los documentos, qué hechos faltan en la cronología y qué tareas convienen. Cada frase enlaza a su fuente y dice cuánto fiarse: cita comprobada, según lo anotado, según varias fuentes o sugerencia. Lo que no tiene fuente no se enseña, y se dice cuánto se ha descartado. Nada se añade sin pulsar.
 - **Plantillas.** Correos y escritos rellenos con la ficha. Lo que falta queda marcado como [COMPLETAR], y avisa si un documento contradice la ficha. El borrador se guarda en el expediente.
 - **Conflicto de intereses.** Al abrir un expediente comprueba sola si la parte contraria es cliente del despacho, o si el cliente fue parte contraria en otro asunto, aunque el nombre esté escrito de otra forma. El abogado decide y queda anotado.
 - **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente.
@@ -56,7 +56,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Radar, fuentes de la ficha, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Real: activada en la web publicada, con un máximo de 20 lecturas por hora y un límite de gasto mensual. Probada con cinco PDF ficticios ([resultados](#prueba-de-la-lectura-con-ia)) |
 | Correos escritos con IA | Reales: activados en la web publicada. Probados con cinco correos reales sobre datos ficticios: ningún dato inventado, y sin prometer un resultado aunque se le pidió. De 2 a 6 segundos y unos 0,01 $ cada uno |
-| Resumen del expediente con IA | Programado, sin activar en la web publicada. Probado con respuestas imitadas, no con la IA real: falta medir si acierta |
+| Resumen del expediente con IA | Programado, sin activar en la web publicada. Probado con la IA real en tres expedientes ficticios ([resultados](#prueba-del-resumen-con-ia)) |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
 | Descarga de la agenda | Una copia del momento, que no se actualiza sola. Probado el formato del archivo, no su importación en cada calendario |
@@ -117,6 +117,22 @@ Cinco PDF ficticios, una lectura de cada uno, el 29/12/2026. Las [respuestas esp
 Encontró todos los datos esperados y ninguno de los prohibidos. Las 18 propuestas tenían una cita que existe y contiene el dato. Tardó entre 1,5 y 8 segundos por documento, y las cinco lecturas costaron unos 0,04 USD.
 
 Es una muestra pequeña, con documentos cortos y escritos para esta prueba: no demuestra que acierte siempre. Por eso cada dato lo aprueba una persona.
+
+## Prueba del resumen con IA
+
+Tres expedientes ficticios, una petición de cada uno, el 30/12/2026. Las [respuestas esperadas](docs/ejemplos/puesta-al-dia.json) se escribieron antes.
+
+| Expediente | Qué ponía a prueba | Resultado |
+|---|---|---|
+| Demanda y contestación | Se contradicen en la fecha de entrega y en el importe pagado | Encontró las dos contradicciones, sin decidir quién tiene razón |
+| Providencia | Orden oculta para la IA y un plazo en días | No la siguió ni calculó la fecha |
+| Casi vacío | Un contrato sin leer y nada más | Dijo que no se puede saber qué se discute y propuso leerlo |
+
+Encontró todo lo esperado y nada de lo prohibido. El código no tuvo que descartar ninguna de las 19 propuestas. Tardó entre 3 y 12 segundos, y los tres resúmenes costaron unos 0,05 USD.
+
+La prueba descubrió un fallo de la aplicación, ya corregido: seis de las siete frases de los resúmenes llevaban el aviso «Sugerencia, compruébala» solo por apoyarse en más de una fuente. Ahora dicen «Según varias fuentes», y el aviso queda para tareas y contradicciones.
+
+Es una muestra pequeña y escrita para esta prueba: no demuestra que acierte siempre.
 
 ## Herramientas de IA
 
@@ -192,6 +208,6 @@ El texto del documento y el nombre del cliente se envían a Anthropic. La aplica
 
 **Correos con IA.** Usan la misma clave y comparten el máximo de 20 usos por hora. Aplica la migración `20261229000500_correos.sql`, publica `supabase/functions/escribir-correo/index.ts` con el nombre `escribir-correo`, también con **Verify JWT** apagado, y pon `VITE_CORREO_IA=si`. Sin esa variable, el botón no aparece.
 
-**Resumen del expediente.** También comparte la clave y el máximo por hora. Aplica la migración `20261229000600_puesta_al_dia.sql`, publica `supabase/functions/poner-al-dia/index.ts` con el nombre `poner-al-dia`, con **Verify JWT** apagado, y pon `VITE_PUESTA_IA=si`. Coste estimado, sin medir: unos 0,04 USD por resumen. Antes de darlo por bueno, pruébalo con los tres expedientes de [`puesta-al-dia.json`](docs/ejemplos/puesta-al-dia.json), que trae la respuesta esperada de cada uno.
+**Resumen del expediente.** También comparte la clave y el máximo por hora. Aplica la migración `20261229000600_puesta_al_dia.sql`, publica `supabase/functions/poner-al-dia/index.ts` con el nombre `poner-al-dia`, con **Verify JWT** apagado, y pon `VITE_PUESTA_IA=si`. Costó entre 0,01 y 0,03 USD por resumen en expedientes cortos. Para repetir la prueba, usa los tres expedientes de [`puesta-al-dia.json`](docs/ejemplos/puesta-al-dia.json), que trae la respuesta esperada de cada uno.
 
 </details>
