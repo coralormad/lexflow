@@ -15,7 +15,11 @@ with t (orden, tabla, filas) as (
   union all select 12, 'public.lecturas', (select jsonb_agg(to_jsonb(x) order by id) from public.lecturas x)
   union all select 13, 'public.consultas', (select jsonb_agg(to_jsonb(x) order by id) from public.consultas x)
   union all select 14, 'private.contadores', (select jsonb_agg(to_jsonb(x) order by despacho_id, anio) from private.contadores x)
-  union all select 15, 'storage.objects', (select jsonb_agg(jsonb_build_object('name', name) order by name) from storage.objects where bucket_id = 'documentos')
+  union all select 15, 'private.contadores_minutas', (select jsonb_agg(to_jsonb(x) order by despacho_id, anio) from private.contadores_minutas x)
+  union all select 16, 'public.minutas', (select jsonb_agg(to_jsonb(x) order by id) from public.minutas x)
+  union all select 17, 'public.horas', (select jsonb_agg(to_jsonb(x) order by id) from public.horas x)
+  union all select 18, 'public.gastos', (select jsonb_agg(to_jsonb(x) order by id) from public.gastos x)
+  union all select 19, 'storage.objects', (select jsonb_agg(jsonb_build_object('name', name) order by name) from storage.objects where bucket_id = 'documentos')
 )
 select jsonb_agg(jsonb_build_object('tabla', tabla, 'n', jsonb_array_length(coalesce(filas, '[]')),
   'huella', md5(coalesce(filas, '[]')::text), 'filas', coalesce(filas, '[]')) order by orden) as copia

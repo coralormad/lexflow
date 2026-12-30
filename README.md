@@ -33,6 +33,10 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Resumen del expediente con IA.** Con un botón dice en qué punto está el asunto, qué no cuadra entre los documentos, qué hechos faltan en la cronología y qué tareas convienen. Cada frase enlaza a su fuente y dice cuánto fiarse: cita comprobada, según lo anotado, según varias fuentes o sugerencia. Lo que no tiene fuente no se enseña, y se dice cuánto se ha descartado. Nada se añade sin pulsar.
 - **Plantillas.** Correos y escritos rellenos con la ficha. Lo que falta queda marcado como [COMPLETAR], y avisa si un documento contradice la ficha. El borrador se guarda en el expediente.
 - **Conflicto de intereses.** Al abrir un expediente comprueba sola si la parte contraria es cliente del despacho, o si el cliente fue parte contraria en otro asunto, aunque el nombre esté escrito de otra forma. El abogado decide y queda anotado.
+- **Horas y minutas.** Horas a mano o con cronómetro, gastos y suplidos en cada expediente. Con lo pendiente se prepara una minuta proforma, y se ve qué falta por cobrar y qué deja cada asunto. Cada abogado ve solo lo suyo; las minutas, los socios y administración.
+- **Procedimiento según los documentos.** La ficha enseña el número de autos y el orden que constan en lo leído, con enlace a la frase. Sin IA.
+- **Dictado.** Al anotar y al redactar, en los navegadores que lo permiten.
+- **Datos de un cliente.** Se descargan para atender una petición de acceso, sin las notas internas.
 - **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente. En cualquier paso se puede pedir que atienda una persona.
 - **Recepción con IA** (programada, sin activar). Si el cliente marca la casilla, la IA lee su relato y propone el tema, hasta tres preguntas, los documentos útiles y las señales de urgencia, con la frase que las apoya. Él confirma. Si la IA falla o se agota, sigue el guion.
 
@@ -64,6 +68,8 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Tareas en Google Calendar | Real: activada en la web publicada y con la conexión probada con una cuenta de Google. En un solo sentido y con la Agenda abierta. Mientras el proyecto de Google esté en modo Prueba, las cuentas no autorizadas reciben un error 403; la descarga de la agenda no necesita cuenta |
 | Asistente del expediente | Reglas y búsqueda de palabras, sin IA. No entiende cualquier pregunta |
 | Plantillas | Textos de ejemplo. Debe revisarlos un abogado antes de usarlos |
+| Minutas | Los cálculos son reales y los hace la base de datos. Son proformas: no cumplen los requisitos legales de una factura |
+| Dictado | Usa el reconocimiento de voz del navegador, que puede enviar el audio a su proveedor. Probado con una voz imitada |
 | Asistente de la web pública | Sigue un guion de preguntas. La recepción con IA está programada y probada con una IA imitada: falta probarla con la real y activarla |
 | Fecha | Simulada: 8 de febrero de 2027, para que los avisos no cambien de un día a otro |
 
@@ -153,6 +159,7 @@ Es una muestra pequeña y escrita para esta prueba: no demuestra que acierte sie
 3. Alta de usuarios y responsables desde la aplicación. Hoy la lista de responsables es fija.
 4. Páginas en las listas. Con 1.000 fichas cargan en menos de un segundo, pero son muy largas.
 5. Leer documentos escaneados y archivos de Word.
+6. Avisos de plazos por correo y facturas legales. El detalle está en la [auditoría funcional](docs/AUDITORIA-FUNCIONAL.md).
 
 ## Instalación
 
@@ -171,10 +178,11 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 347 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 373 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
+| `npx vite --config scripts/peor-caso/vite.config.mjs` | Abre LexFlow con datos ficticios que ponen a prueba las pantallas: textos larguísimos, listas vacías, 1.000 filas |
 
 ### Publicarla
 

@@ -12,7 +12,7 @@ import { AccionRapida, MenuNuevo, type Crear, type Rapida } from './Nuevo'
 type Seccion = readonly [destino: string, nombre: string, icono: NombreIcono]
 const GRUPOS: { nombre: string; secciones: Seccion[] }[] = [
   { nombre: 'Hoy', secciones: [['/radar', 'Radar', 'radar'], ['/agenda', 'Agenda', 'agenda'], ['/llamada', 'Llamada', 'telefono'], ['/consultas', 'Consultas', 'bandeja']] },
-  { nombre: 'Despacho', secciones: [['/expedientes', 'Expedientes', 'carpeta'], ['/clientes', 'Clientes', 'personas'], ['/documentos', 'Documentos', 'documento']] },
+  { nombre: 'Despacho', secciones: [['/expedientes', 'Expedientes', 'carpeta'], ['/clientes', 'Clientes', 'personas'], ['/documentos', 'Documentos', 'documento'], ['/economia', 'Horas y minutas', 'reloj']] },
 ]
 /** En el móvil, lo de cada día queda bajo el pulgar; el resto, en «Más». */
 const A_MANO = ['/radar', '/agenda', '/llamada', '/expedientes']

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ACEPTA, leerArchivo, TIPOS_DOCUMENTO } from '../dominio/archivos'
+import { posibleDuplicado, sugerirTipo } from '../dominio/clasificacion'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { Campo, enfocarError, Selector } from './Campo'
@@ -8,6 +9,8 @@ export function SubirDocumento({ expediente, alCerrar }: { expediente: Expedient
   const { subirDocumento, aviso } = useEstado()
   const dialogo = useRef<HTMLDialogElement>(null)
   const [titulo, setTitulo] = useState('')
+  const [tipo, setTipo] = useState('Otro')
+  const [repetido, setRepetido] = useState('')
   const [errores, setErrores] = useState<{ archivo?: string; tituloDocumento?: string }>({})
   const [subiendo, setSubiendo] = useState(false)
   const [intentado, setIntentado] = useState(false)
@@ -21,7 +24,11 @@ export function SubirDocumento({ expediente, alCerrar }: { expediente: Expedient
   const elegir = (archivo?: File) => {
     const a = archivo && leerArchivo(archivo)
     setErrores(a && 'error' in a ? { archivo: a.error } : {})
-    if (a && 'titulo' in a) setTitulo(a.titulo)
+    setRepetido(a && 'mime' in a ? posibleDuplicado(expediente, { size: archivo.size, mime: a.mime })?.titulo ?? '' : '')
+    if (a && 'titulo' in a) {
+      setTitulo(a.titulo)
+      setTipo(sugerirTipo(a.titulo))
+    }
   }
 
   const enviar = async (formulario: HTMLFormElement) => {
@@ -36,7 +43,7 @@ export function SubirDocumento({ expediente, alCerrar }: { expediente: Expedient
     if ('error' in leido || nuevos.tituloDocumento) return enfocarError(formulario, nuevos)
     setSubiendo(true)
     setIntentado(true)
-    const hecho = await subirDocumento(expediente.id, archivo, { titulo: titulo.trim(), tipo: String(datos.get('tipo')), requerido: String(datos.get('requerido') ?? '') })
+    const hecho = await subirDocumento(expediente.id, archivo, { titulo: titulo.trim(), tipo, requerido: String(datos.get('requerido') ?? '') })
     setSubiendo(false)
     if (hecho) dialogo.current?.close()
   }
@@ -49,8 +56,9 @@ export function SubirDocumento({ expediente, alCerrar }: { expediente: Expedient
       </div>
       <form noValidate className="space-y-5 p-6 sm:p-8" onSubmit={(ev) => { ev.preventDefault(); void enviar(ev.currentTarget) }}>
         <Campo id="archivo" etiqueta="Archivo" type="file" accept={ACEPTA} error={errores.archivo} ayuda="PDF, Word, Excel, imagen o texto, hasta 20 MB" onChange={(ev) => elegir(ev.target.files?.[0])} />
+        {repetido && <p role="status" className="border-l-4 border-aviso bg-papel p-4 wrap-anywhere">Puede que ya esté: «{repetido}» tiene el mismo formato y tamaño.</p>}
         <Campo id="tituloDocumento" etiqueta="Título" maxLength={200} autoComplete="off" value={titulo} error={errores.tituloDocumento} onChange={(ev) => setTitulo(ev.target.value)} />
-        <Selector id="tipo" etiqueta="Tipo" defaultValue="Otro">{TIPOS_DOCUMENTO.map((t) => <option key={t}>{t}</option>)}</Selector>
+        <Selector id="tipo" etiqueta="Tipo" value={tipo} ayuda="Se propone por el nombre del archivo" onChange={(ev) => setTipo(ev.target.value)}>{TIPOS_DOCUMENTO.map((t) => <option key={t}>{t}</option>)}</Selector>
         {pendientes.length > 0 && (
           <Selector id="requerido" etiqueta="¿Es alguno de los documentos que faltan?" defaultValue="">
             <option value="">No</option>

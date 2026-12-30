@@ -25,8 +25,11 @@ export function Documentos() {
   const ver = FILTROS.find((f) => f.valor === parametros.get('ver')) ?? FILTROS[0]!
   const todos = expedientes.flatMap((e) => e.documentos.map((d) => ({ d, e })))
   const hallados = todos.filter(({ d, e }) => coincide(q, [d.titulo, d.tipo, e.referencia, e.titulo, e.cliente.nombre]))
-  const lista = hallados.filter(({ d }) => ver.pasa(d)).sort((a, b) => b.d.fecha.localeCompare(a.d.fecha))
-  const { visibles, mas } = useTramo(lista, `${q}|${ver.valor}`)
+  const tipos = [...new Set(todos.map(({ d }) => d.tipo))].sort((a, b) => a.localeCompare(b, 'es'))
+  const tipo = tipos.find((t) => t === parametros.get('tipo')) ?? ''
+  const deTipo = hallados.filter(({ d }) => !tipo || d.tipo === tipo)
+  const lista = deTipo.filter(({ d }) => ver.pasa(d)).sort((a, b) => b.d.fecha.localeCompare(a.d.fecha))
+  const { visibles, mas } = useTramo(lista, `${q}|${ver.valor}|${tipo}`)
 
   return (
     <>
@@ -34,7 +37,11 @@ export function Documentos() {
       <div className="contenedor mt-5">
         <div className="flex flex-wrap items-center gap-3">
           <Buscador etiqueta="Título, tipo, cliente o expediente" valor={q} alCambiar={(v) => cambiar('q', v)} />
-          <Segmentos etiqueta="Ver" valor={ver.valor} alCambiar={(v) => cambiar('ver', v)} opciones={FILTROS.map((f) => ({ valor: f.valor, nombre: f.nombre, cuenta: hallados.filter(({ d }) => f.pasa(d)).length }))} />
+          <Segmentos etiqueta="Ver" valor={ver.valor} alCambiar={(v) => cambiar('ver', v)} opciones={FILTROS.map((f) => ({ valor: f.valor, nombre: f.nombre, cuenta: deTipo.filter(({ d }) => f.pasa(d)).length }))} />
+          <select className="campo w-full sm:w-auto" aria-label="Tipo de documento" value={tipo} onChange={(ev) => cambiar('tipo', ev.target.value)}>
+            <option value="">Todos los tipos</option>
+            {tipos.map((t) => <option key={t}>{t}</option>)}
+          </select>
         </div>
         <p role="status" className={q.trim() || lista.length === 0 ? 'mt-4 text-gris' : ''}>
           {q.trim() ? (lista.length ? `${lista.length} ${lista.length === 1 ? 'coincidencia' : 'coincidencias'}` : `Ningún documento coincide con «${q.trim()}».`) : lista.length === 0 && (todos.length ? 'No hay documentos con este filtro.' : 'Todavía no hay documentos. Pulsa Subir archivo y elige su expediente.')}

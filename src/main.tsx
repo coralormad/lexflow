@@ -7,6 +7,7 @@ import { Acceso } from './pantallas/Acceso'
 import { Clientes, EditarCliente, PantallaCliente } from './pantallas/Clientes'
 import { Consultas, PantallaConsulta } from './pantallas/Consultas'
 import { Documentos } from './pantallas/Documentos'
+import { Economia, PantallaMinuta } from './pantallas/Economia'
 import { PantallaExpediente } from './pantallas/Expediente'
 import { EditarExpediente, Expedientes } from './pantallas/Expedientes'
 import { Informe } from './pantallas/Informe'
@@ -43,6 +44,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="expedientes/:id" element={<PantallaExpediente />} />
             <Route path="expedientes/:id/informe" element={<Informe />} />
             <Route path="expedientes/:id/documentos/:doc" element={<Lectura />} />
+            <Route path="economia" element={<Economia />} />
+            <Route path="economia/minutas/:id" element={<PantallaMinuta />} />
             <Route path="documentos" element={<Documentos />} />
             <Route path="*" element={<NoEncontrado />} />
           </Route>

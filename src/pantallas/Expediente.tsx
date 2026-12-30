@@ -14,7 +14,10 @@ import { Volver } from '../componentes/Volver'
 import { Contactar } from '../componentes/Contactar'
 import { CumplirVencimiento } from '../componentes/CumplirVencimiento'
 import { FuenteDato } from '../componentes/FuenteDato'
+import { HorasYGastos } from '../componentes/HorasYGastos'
 import { Preguntar } from '../componentes/Preguntar'
+import { Procedimiento } from '../componentes/Procedimiento'
+import { useAutoria } from '../componentes/useEconomia'
 import { PonerAlDia } from '../componentes/PonerAlDia'
 import { Redactar } from '../componentes/Redactar'
 import { LeerDocumento } from '../componentes/LeerDocumento'
@@ -67,6 +70,7 @@ export function PantallaExpediente() {
   const [entera, setEntera] = useState(false)
   const [anotar, setAnotar] = useState<Novedad['tipo'] | null>(null)
   const e = expedientes.find((x) => x.id === id)
+  const autores = useAutoria(e?.id, e?.actuaciones.length ?? 0)
   if (!e) return <NoEncontrado />
   const conflictos = e.estado === 'abierto' ? conflictosSinRevisar(e, clientes, expedientes) : []
 
@@ -78,6 +82,7 @@ export function PantallaExpediente() {
   const indice = [
     { destino: '#documentos', nombre: 'Documentos', pendientes: 0 },
     { destino: '#cronologia', nombre: 'Cronología', pendientes: 0 },
+    { destino: '#economia', nombre: 'Horas y gastos', pendientes: 0 },
     ...(!cerrado || e.requeridos.length ? [{ destino: '#documentacion', nombre: 'Documentación necesaria', pendientes: faltan }] : []),
     ...(!cerrado || e.tareas.length ? [{ destino: '#tareas', nombre: 'Tareas', pendientes: porHacer }] : []),
     { destino: '#ficha', nombre: 'Ficha', pendientes: 0 },
@@ -185,13 +190,14 @@ export function PantallaExpediente() {
               {cronologia.map((a) => (
                 <li key={a.id} className="hito">
                   <span><Icono nombre={iconoDe(a.texto)} /></span>
-                  <div className="min-w-0 pt-1"><p className="whitespace-pre-line wrap-anywhere">{a.texto}</p><time dateTime={a.fecha} className="text-[14px] text-gris">{fechaCorta(a.fecha)}, {hace(a.fecha, HOY)}</time></div>
+                  <div className="min-w-0 pt-1"><p className="whitespace-pre-line wrap-anywhere">{a.texto}</p><time dateTime={a.fecha} className="text-[14px] text-gris">{fechaCorta(a.fecha)}, {hace(a.fecha, HOY)}</time>{autores[a.id] && <span className="text-[14px] text-gris">. {autores[a.id]}</span>}</div>
                 </li>
               ))}
             </ol>
             {cronologia.length < e.actuaciones.length && <button type="button" className="boton" onClick={() => setEntera(true)}>Ver las {e.actuaciones.length - RECIENTES} anteriores</button>}
           </Seccion>
 
+          <Seccion id="economia" titulo="Horas y gastos"><HorasYGastos key={e.id} expediente={e} /></Seccion>
           <Seccion titulo="Pregunta sobre este expediente"><Preguntar key={e.id} expediente={e} />{!cerrado && <PonerAlDia key={`al-dia-${e.id}`} expediente={e} />}</Seccion>
         </div>
 
@@ -245,6 +251,7 @@ export function PantallaExpediente() {
                   <dd className="wrap-anywhere">{mostrarValor(c, e.ficha[c])}<FuenteDato expediente={e} campo={c} /></dd>
                 </div>
               ))}
+              <Procedimiento expediente={e} />
               <div>
                 <dt className="text-[13px] text-gris">Materia y fase</dt>
                 <dd>{e.materia}, {e.fase.toLowerCase()}</dd>
