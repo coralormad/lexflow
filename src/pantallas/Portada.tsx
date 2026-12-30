@@ -137,7 +137,7 @@ export function Portada() {
         <section id="metodo" className="ancla marco py-20 lg:py-32">
           <Aparece className="grid gap-x-16 gap-y-6 px-2 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:px-9">
             <h2 className="max-w-[18ch] text-[clamp(34px,3.6vw,54px)] leading-[1.1] tracking-[-0.02em]">Tres costumbres griegas que seguimos respetando</h2>
-            <p className="max-w-[46ch] text-[17px] leading-relaxed text-gris">Escuchar, dejarlo por escrito y respetar la decisión. Así trabajamos con usted.</p>
+            <p className="max-w-[46ch] text-[17px] leading-relaxed text-gris">En los tribunales de Atenas, cada garantía tenía su objeto. Estos tres explican qué puede esperar de nosotros.</p>
           </Aparece>
           <ol className="mt-12 grid gap-3 lg:mt-16 lg:grid-cols-3">
             {PASOS.map((p, i) => (
@@ -157,18 +157,18 @@ export function Portada() {
         </section>
 
         <section id="contacto" className="ancla marco pb-3">
-          <div className="grid rounded-bloque bg-crema px-7 gap-x-16 gap-y-10 py-20 lg:px-16 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:py-32">
-            <Aparece><h2 className="max-w-[14ch] text-[clamp(40px,5.2vw,78px)] leading-[1.08] tracking-[-0.02em]">Cuéntenos qué ocurre</h2></Aparece>
-            <Aparece>
+          <div className="grid rounded-bloque bg-crema px-7 gap-x-16 gap-y-10 py-16 lg:px-16 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-end lg:py-24">
+            <h2 className="max-w-[14ch] text-[clamp(40px,5.2vw,78px)] leading-[1.08] tracking-[-0.02em]">Cuéntenos qué ocurre</h2>
+            <div>
               <p className="max-w-[42ch] text-[17px] leading-relaxed">Escríbanos unas líneas. Un abogado le responderá en menos de 24 horas laborables.</p>
               <a href={`mailto:${DESPACHO.correo}`} className="boton boton-lleno boton-grande mt-8">Escribir al despacho</a>
               <p className="mt-4 text-gris">{DESPACHO.correo}</p>
-            </Aparece>
+            </div>
           </div>
         </section>
       </main>
       <footer className="marco pb-3">
-        <div className="sobre-marino flex flex-wrap rounded-bloque bg-marino px-7 text-crema lg:px-16 items-end justify-between gap-8 py-12">
+        <div className="sobre-marino flex flex-wrap rounded-bloque bg-marino px-7 text-crema lg:px-16 items-start justify-between gap-8 pt-12 pb-24 lg:pb-20">
           <div>
             <p className="font-serif text-[28px] leading-none">{DESPACHO.nombre}</p>
             <p className="mt-4 max-w-[52ch] text-[14px] text-crema/80">Despacho ficticio creado para mostrar LexFlow. Los nombres y las cifras son inventados y las fotografías están generadas con IA.</p>
