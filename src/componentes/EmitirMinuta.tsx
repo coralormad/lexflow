@@ -32,8 +32,8 @@ export function EmitirMinuta({ expediente: e, economia, alCerrar }: { expediente
         <p className="wrap-anywhere">{e.referencia}, <span className="font-medium text-marino">{e.cliente.nombre}</span>{!e.cliente.nif && <span className="block text-aviso">La ficha del cliente no tiene NIF.</span>}</p>
         {vacia ? <p>No queda nada pendiente de este expediente.</p> : (
           <ul className="max-h-[34dvh] overflow-y-auto border-y border-linea" tabIndex={0} aria-label="Conceptos">
-            {p.horas.map((h) => <li key={h.id} className="flex justify-between gap-4 border-b border-linea py-2 last:border-0"><span className="min-w-0 wrap-anywhere">{h.concepto}<span className="block text-[14px] text-gris">{fechaCorta(h.fecha)}, {mostrarDuracion(h.minutos)} a {euros(h.precio)}</span></span><span className="shrink-0">{euros(importeHora(h))}</span></li>)}
-            {p.suplidos.map((g) => <li key={g.id} className="flex justify-between gap-4 border-b border-linea py-2 last:border-0"><span className="min-w-0 wrap-anywhere">{g.concepto}<span className="block text-[14px] text-gris">{fechaCorta(g.fecha)}, suplido</span></span><span className="shrink-0">{euros(g.importe)}</span></li>)}
+            {p.horas.map((h) => <li key={h.id} className="flex flex-wrap justify-between gap-x-4 border-b border-linea py-2 last:border-0"><span className="min-w-0 flex-1 basis-[200px] wrap-anywhere">{h.concepto}<span className="block text-[14px] text-gris">{fechaCorta(h.fecha)}, {mostrarDuracion(h.minutos)} a {euros(h.precio)}</span></span><span className="ml-auto shrink-0">{euros(importeHora(h))}</span></li>)}
+            {p.suplidos.map((g) => <li key={g.id} className="flex flex-wrap justify-between gap-x-4 border-b border-linea py-2 last:border-0"><span className="min-w-0 flex-1 basis-[200px] wrap-anywhere">{g.concepto}<span className="block text-[14px] text-gris">{fechaCorta(g.fecha)}, suplido</span></span><span className="ml-auto shrink-0">{euros(g.importe)}</span></li>)}
           </ul>
         )}
         <div className="grid gap-5 sm:grid-cols-2">
@@ -42,7 +42,7 @@ export function EmitirMinuta({ expediente: e, economia, alCerrar }: { expediente
         </div>
         <Totales base={p.base} iva={iva} irpf={irpf} suplidos={p.totalSuplidos} {...t} />
         <p role="alert" className="text-alerta">{!ocupado && aviso}</p>
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="boton boton-discreto" disabled={ocupado} onClick={alCerrar}>Cancelar</button>
           <button type="button" className="boton boton-lleno" disabled={vacia || ocupado} onClick={() => void emitir()}>{ocupado ? 'Emitiendo…' : `Emitir por ${euros(t.total)}`}</button>
         </div>
@@ -55,8 +55,8 @@ export function Totales(t: { base: number; iva: number; cuotaIva: number; irpf: 
   const filas: [string, number][] = [['Honorarios', t.base], [`IVA ${t.iva} %`, t.cuotaIva], ...(t.irpf ? [[`Retención IRPF ${t.irpf} %`, -t.cuotaIrpf] as [string, number]] : []), ...(t.suplidos ? [['Suplidos', t.suplidos] as [string, number]] : [])]
   return (
     <dl className="ml-auto max-w-[340px] space-y-1.5">
-      {filas.map(([n, v]) => <div key={n} className="flex justify-between gap-6"><dt className="text-gris">{n}</dt><dd>{euros(v)}</dd></div>)}
-      <div className="flex justify-between gap-6 border-t border-marino/30 pt-2 text-[18px] font-semibold text-marino"><dt>Total</dt><dd>{euros(t.total)}</dd></div>
+      {filas.map(([n, v]) => <div key={n} className="flex justify-between gap-6"><dt className="text-gris">{n}</dt><dd className="whitespace-nowrap">{euros(v)}</dd></div>)}
+      <div className="flex justify-between gap-6 border-t border-marino/30 pt-2 text-[18px] font-semibold text-marino"><dt>Total</dt><dd className="whitespace-nowrap">{euros(t.total)}</dd></div>
     </dl>
   )
 }

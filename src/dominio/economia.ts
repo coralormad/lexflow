@@ -64,7 +64,10 @@ export function leerDuracion(texto: string): number | null {
   return minutos >= 1 && minutos <= 1440 ? minutos : null
 }
 
-export const mostrarDuracion = (minutos: number) => [minutos >= 60 || !minutos ? `${Math.floor(minutos / 60)} h` : '', minutos % 60 ? `${minutos % 60} min` : ''].filter(Boolean).join(' ')
+const miles = new Intl.NumberFormat('es-ES', { useGrouping: 'always' } as Intl.NumberFormatOptions)
+export const mostrarDuracion = (minutos: number) => [minutos >= 60 || !minutos ? `${miles.format(Math.floor(minutos / 60))} h` : '', minutos % 60 ? `${minutos % 60} min` : ''].filter(Boolean).join(' ')
+/** Lo que marca el cronómetro. A partir de 12 horas es nulo: lo normal es que se haya quedado en marcha, y ese tiempo no se propone. */
+export const minutosDeReloj = (ms: number) => (ms >= 12 * 3_600_000 ? null : Math.max(1, Math.round(ms / 60_000)))
 export const comoReloj = (minutos: number) => `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, '0')}`
 
 export interface FormularioApunte { dia: string; concepto: string; duracion: string; precio: string; importe: string; facturable: string; suplido: string }

@@ -174,10 +174,11 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 316 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 317 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
+| `npx vite --config scripts/peor-caso/vite.config.mjs` | Abre LexFlow con datos ficticios que ponen a prueba las pantallas: textos larguísimos, listas vacías, 1.000 filas |
 
 ### Publicarla
 

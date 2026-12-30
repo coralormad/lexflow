@@ -68,7 +68,7 @@ export const ultimosMovimientos = (expedientes: Expediente[], maximo: number): M
 /** «hoy», «ayer», «hace 10 días». */
 export function hace(fecha: string, hoy: string) {
   const dias = diasEntre(fecha, hoy)
-  return dias <= 0 ? 'hoy' : dias === 1 ? 'ayer' : `hace ${dias} días`
+  return dias <= 0 ? 'hoy' : dias === 1 ? 'ayer' : dias < 365 ? `hace ${dias} días` : dias < 730 ? 'hace un año' : `hace ${Math.floor(dias / 365)} años`
 }
 
 const SIN_VALOR = /^(de|del|la|las|los|el|y|e|s\.?\s?[lac]\.?u?\.?)$/i
