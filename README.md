@@ -30,6 +30,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
 - **Asistente del expediente.** Responde a «¿qué falta?», «¿qué vence?» o «¿cuándo se presentó la demanda?» con lo que hay en el expediente y enlaza al dato. Si no lo encuentra, lo dice.
+- **Resumen del expediente con IA** (sin activar). Con un botón dice en qué punto está el asunto, qué no cuadra entre los documentos, qué hechos faltan en la cronología y qué tareas convienen. Cada frase enlaza a su fuente y dice cuánto fiarse: cita comprobada, según lo anotado o sugerencia. Lo que no tiene fuente no se enseña, y se dice cuánto se ha descartado. Nada se añade sin pulsar.
 - **Plantillas.** Correos y escritos rellenos con la ficha. Lo que falta queda marcado como [COMPLETAR], y avisa si un documento contradice la ficha. El borrador se guarda en el expediente.
 - **Conflicto de intereses.** Al abrir un expediente comprueba sola si la parte contraria es cliente del despacho, o si el cliente fue parte contraria en otro asunto, aunque el nombre esté escrito de otra forma. El abogado decide y queda anotado.
 - **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente.
@@ -55,6 +56,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Radar, fuentes de la ficha, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Real: activada en la web publicada, con un máximo de 20 lecturas por hora y un límite de gasto mensual. Probada con cinco PDF ficticios ([resultados](#prueba-de-la-lectura-con-ia)) |
 | Correos escritos con IA | Programados, sin activar en la web publicada. Probados con respuestas imitadas y con un solo correo real (2 segundos, unos 0,005 $): faltan los casos difíciles |
+| Resumen del expediente con IA | Programado, sin activar en la web publicada. Probado con respuestas imitadas, no con la IA real: falta medir si acierta |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
 | Descarga de la agenda | Una copia del momento, que no se actualiza sola. Probado el formato del archivo, no su importación en cada calendario |
@@ -74,7 +76,7 @@ src/datos         Datos ficticios y única puerta de entrada a Supabase
 src/pantallas     Una pantalla por archivo
 src/componentes   Piezas compartidas
 supabase/migrations   Tablas, permisos y funciones
-supabase/functions    Lectura y correos con IA, y conexión con Google (servidor)
+supabase/functions    Lectura, resumen y correos con IA, y conexión con Google (servidor)
 supabase/tests        Pruebas de permisos entre dos despachos
 ```
 
@@ -88,6 +90,8 @@ supabase/tests        Pruebas de permisos entre dos despachos
 - **Dos personas no se pisan el trabajo.** Si alguien cambió el expediente antes, se avisa y se muestra la última versión.
 
 - **La IA escribe correos, pero no decide qué es cierto.** El código quita las fechas, los plazos, las cifras y las citas legales que no constan, y avisa de los nombres que no reconoce. No detecta una frase falsa hecha con datos verdaderos: por eso se revisa entera. No recibe el NIF, los datos de contacto, las notas internas ni lo que el cliente contó en la web.
+
+- **La IA no dice cuánta confianza merece: lo calcula el código.** Una frase del resumen se descarta si su cita no existe o si lleva una fecha, una cifra, un plazo, una ley o un nombre que no están en su fuente. No detecta una frase que interprete mal una cita verdadera ni una basada en una orden escondida en un documento: por eso la revisa una persona.
 
 ### Seguridad
 
@@ -147,7 +151,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 241 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 283 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |
@@ -187,5 +191,7 @@ Mientras el proyecto de Google esté en modo **Prueba**, solo pueden conectar la
 El texto del documento y el nombre del cliente se envían a Anthropic. La aplicación lo avisa en pantalla.
 
 **Correos con IA.** Usan la misma clave y comparten el máximo de 20 usos por hora. Aplica la migración `20261229000500_correos.sql`, publica `supabase/functions/escribir-correo/index.ts` con el nombre `escribir-correo`, también con **Verify JWT** apagado, y pon `VITE_CORREO_IA=si`. Sin esa variable, el botón no aparece.
+
+**Resumen del expediente.** También comparte la clave y el máximo por hora. Aplica la migración `20261229000600_puesta_al_dia.sql`, publica `supabase/functions/poner-al-dia/index.ts` con el nombre `poner-al-dia`, con **Verify JWT** apagado, y pon `VITE_PUESTA_IA=si`. Coste estimado, sin medir: unos 0,04 USD por resumen. Antes de darlo por bueno, pruébalo con los tres expedientes de [`puesta-al-dia.json`](docs/ejemplos/puesta-al-dia.json), que trae la respuesta esperada de cada uno.
 
 </details>

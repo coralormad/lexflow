@@ -24,6 +24,10 @@ const APARTADOS = [
     parrafos: ['Si está activada y quien usa el despacho pulsa «Leer con IA» en un documento de un expediente, el texto de ese documento y el nombre del cliente se envían a Anthropic, la empresa que ofrece la IA Claude. Claude propone datos para la ficha y una persona decide si los aprueba.', 'Si el despacho acepta su consulta, ese nombre puede ser el suyo. Su relato y sus respuestas no se envían.'],
   },
   {
+    titulo: 'Resumen del expediente con IA',
+    parrafos: ['Si está activado y quien usa el despacho pulsa «Poner al día con IA», se envían a Anthropic el nombre del cliente y el contenido de ese expediente: ficha, texto de los documentos leídos, cronología con las notas internas, tareas y documentos pedidos. No se envían el NIF, el teléfono ni el correo de su ficha, aunque pueden aparecer dentro de un documento o de una nota. El relato y las respuestas de su consulta no se envían.', 'El resumen se guarda en el expediente y lo ve el equipo del despacho. La IA solo propone: una persona decide qué se añade.'],
+  },
+  {
     titulo: 'Correos escritos con IA',
     parrafos: ['Si está activado y quien usa el despacho pulsa «Escribir con IA», se envían a Anthropic la indicación que escriba, el texto que ya tenga el correo, que puede incluir el nombre del cliente, y los datos del expediente: título, fase, ficha, documentos pedidos y novedades. No se envían su NIF, su teléfono, su correo, las notas internas, ni el relato y las respuestas de su consulta.', 'La IA solo propone el texto. Una persona lo revisa y lo envía desde su propio correo.'],
   },

@@ -10,6 +10,7 @@ import { Contactar } from '../componentes/Contactar'
 import { CumplirVencimiento } from '../componentes/CumplirVencimiento'
 import { FuenteDato } from '../componentes/FuenteDato'
 import { Preguntar } from '../componentes/Preguntar'
+import { PonerAlDia } from '../componentes/PonerAlDia'
 import { Redactar } from '../componentes/Redactar'
 import { LeerDocumento } from '../componentes/LeerDocumento'
 import { ListaSenales } from '../componentes/ListaSenales'
@@ -106,7 +107,7 @@ export function PantallaExpediente() {
             )}
           </section>
 
-          <Seccion titulo="Pregunta sobre este expediente"><Preguntar key={e.id} expediente={e} /></Seccion>
+          <Seccion titulo="Pregunta sobre este expediente"><Preguntar key={e.id} expediente={e} />{!cerrado && <PonerAlDia key={`al-dia-${e.id}`} expediente={e} />}</Seccion>
 
           <Seccion id="documentos" titulo="Documentos" accion={<span className="flex flex-wrap gap-2"><button type="button" className="boton" onClick={() => setRedactar(true)}>Redactar</button><button type="button" className="boton" onClick={() => setSubir(true)}>Subir archivo</button></span>}>
             {redactar && <Redactar expediente={e} alCerrar={() => setRedactar(false)} />}

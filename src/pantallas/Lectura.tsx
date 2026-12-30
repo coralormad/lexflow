@@ -13,6 +13,8 @@ import { useEstado } from '../estado'
 import { NoEncontrado } from './NoEncontrado'
 
 const idCita = (x: string) => `cita-${x}`
+/** Párrafo al que lleva un resumen del expediente. */
+const CITADO = 'citado'
 const idDato = (x: string) => `dato-${x}`
 
 function mostrar(id: string, conRaton: boolean, block: ScrollLogicalPosition = 'center') {
@@ -27,11 +29,14 @@ export function Lectura() {
   const e = expedientes.find((x) => x.id === id)
   const d = e?.documentos.find((x) => x.id === doc)
   const inicial = parametros.get('dato')
+  const cita = parametros.get('cita')
+  const citado = d && cita ? localizarCita(d.paginas, cita) : null
   const [activo, setActivo] = useState<string | null>(inicial)
 
   useEffect(() => {
     if (inicial) mostrar(idCita(inicial), false)
-  }, [inicial])
+    else if (cita) mostrar(CITADO, false)
+  }, [inicial, cita])
 
   if (!e || !d || d.paginas.length === 0) return <NoEncontrado />
   const pendientes = d.extracciones.filter((x) => x.estado === 'pendiente').length
@@ -59,7 +64,7 @@ export function Lectura() {
             <article key={p} aria-label={`Página ${p + 1}`} className="mx-auto max-w-[680px] bg-white px-6 py-10 sm:px-14 sm:py-16">
               {parrafos.length === 0 && <p className="text-gris">Esta página no tiene texto que se pueda leer. Mírala en el archivo original.</p>}
               {parrafos.map((texto, i) => (
-                <Parrafo key={i} texto={texto} pagina={p} parrafo={i} d={d} activo={activo} alPulsar={(x, raton) => { setActivo(x); mostrar(idDato(x), raton, 'nearest') }} />
+                <Parrafo key={i} texto={texto} pagina={p} parrafo={i} d={d} activo={activo} citado={citado?.pagina === p && citado.parrafo === i} alPulsar={(x, raton) => { setActivo(x); mostrar(idDato(x), raton, 'nearest') }} />
               ))}
               <p className="mt-10 text-center text-[13px] text-gris">Página {p + 1} de {d.paginas.length}</p>
             </article>
@@ -76,10 +81,11 @@ interface PropsParrafo {
   parrafo: number
   d: Documento
   activo: string | null
+  citado: boolean
   alPulsar: (extraccion: string, raton: boolean) => void
 }
 
-function Parrafo({ texto, pagina, parrafo, d, activo, alPulsar }: PropsParrafo) {
+function Parrafo({ texto, pagina, parrafo, d, activo, citado, alPulsar }: PropsParrafo) {
   const marcas = d.extracciones
     .map((x) => ({ x, u: localizarCita(d.paginas, x.cita) }))
     .filter((m) => m.u?.pagina === pagina && m.u.parrafo === parrafo)
@@ -104,7 +110,7 @@ function Parrafo({ texto, pagina, parrafo, d, activo, alPulsar }: PropsParrafo) 
     desde = u.fin
   }
   trozos.push(limpio.slice(desde))
-  return <p className={`mb-4 font-serif text-[17px] leading-[1.65] ${cabecera ? 'font-semibold' : ''}`}>{trozos}</p>
+  return <p id={citado ? CITADO : undefined} className={`mb-4 font-serif text-[17px] leading-[1.65] ${cabecera ? 'font-semibold' : ''} ${citado ? '-mx-3 bg-crema px-3 py-2' : ''}`}>{citado && <span className="sr-only">Párrafo citado: </span>}{trozos}</p>
 }
 
 const CONTRASTE = {

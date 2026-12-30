@@ -1,6 +1,7 @@
 import { createClient, FunctionsHttpError } from '@supabase/supabase-js'
 import type { Hueco } from '../dominio/cita'
 import type { Consulta } from '../dominio/consulta'
+import type { ResultadoPuesta } from '../dominio/puesta'
 import type { Cliente, Expediente } from '../dominio/tipos'
 
 export interface Datos {
@@ -82,6 +83,21 @@ export const CORREO_IA_ACTIVO = import.meta.env.VITE_CORREO_IA === 'si'
 export async function escribirCorreo(expediente: string, peticion: { proposito: string; indicacion: string; actual: string }) {
   const { data, error } = await supabase.functions.invoke('escribir-correo', { body: { expediente, ...peticion } })
   if (!error) return data as { asunto: string; cuerpo: string }
+  const { motivo } = error instanceof FunctionsHttpError ? await (error.context as Response).json().catch(() => ({})) : {}
+  throw new Fallo(DE_LECTURA.includes(motivo) ? motivo : 'otro', error.message)
+}
+
+/** Usa la misma clave de Claude que la lectura. Se enciende aparte. */
+export const PUESTA_ACTIVA = import.meta.env.VITE_PUESTA_IA === 'si'
+
+/** `vigente` es falso si el expediente ha cambiado desde que se pidió. */
+export interface PuestaGuardada { resultado: ResultadoPuesta; fecha: string; autor: string | null; vigente: boolean }
+export const verPuesta = (expediente: string) => llamar<PuestaGuardada | null>('ver_puesta', { expediente })
+
+/** El servidor guarda el resultado; después se pide con `verPuesta`. */
+export async function ponerAlDia(expediente: string) {
+  const { error } = await supabase.functions.invoke('poner-al-dia', { body: { expediente } })
+  if (!error) return
   const { motivo } = error instanceof FunctionsHttpError ? await (error.context as Response).json().catch(() => ({})) : {}
   throw new Fallo(DE_LECTURA.includes(motivo) ? motivo : 'otro', error.message)
 }

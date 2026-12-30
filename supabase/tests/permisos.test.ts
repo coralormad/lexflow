@@ -1,11 +1,12 @@
 import { PGlite } from '@electric-sql/pglite'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import funciones from '../migrations/20261229000100_funciones.sql?raw'
 import nucleo from '../migrations/20261229000000_nucleo.sql?raw'
 import lectura from '../migrations/20261229000200_lectura.sql?raw'
 import citas from '../migrations/20261229000300_citas.sql?raw'
 import google from '../migrations/20261229000400_google.sql?raw'
 import correos from '../migrations/20261229000500_correos.sql?raw'
+import puesta from '../migrations/20261229000600_puesta_al_dia.sql?raw'
 import instalar from '../instalar.sql?raw'
 import { CLIENTES, CONSULTAS, EXPEDIENTES } from '../../src/datos/demo'
 import { anadirDocumento } from '../../src/dominio/archivos'
@@ -74,6 +75,7 @@ beforeAll(async () => {
   await db.exec(citas)
   await db.exec(google)
   await db.exec(correos)
+  await db.exec(puesta)
   await db.exec(`
     insert into auth.users values ('${ANA}'), ('${BLAS}'), ('${SIN_PERFIL}');
     insert into despachos (id, nombre, fecha_simulada, recibe_consultas) values ('${A}', 'A', '2027-02-08', true), ('${B}', 'B', null, false);
@@ -443,5 +445,93 @@ describe('correos con IA', () => {
     for (let i = usadas; i < 20; i++) await pedir(BLAS, String(e.id))
     await expect(pedir(BLAS, String(e.id))).rejects.toMatchObject({ code: 'LX429' })
     await expect(iniciar(BLAS, await crearLeible(BLAS, String(e.id), B))).rejects.toMatchObject({ code: 'LX429' })
+  })
+})
+
+describe('puesta al día con IA', () => {
+  type Contexto = { documentos: { id: string }[]; documentos_omitidos: string[]; documentos_sin_leer: string[]; actuaciones: unknown[]; actuaciones_omitidas: number }
+  const pedir = async (u: string | null, expediente: string) =>
+    (await como(u, 'select iniciar_puesta($1) as r', [expediente])).rows[0]!.r as { uso: string; hoy: string; datos: Contexto }
+  const guardar = (u: string | null, uso: string, resultado: unknown = { resumen: [] }) => como(u, `select guardar_puesta($1, $2, 'm', 3, 4)`, [uso, resultado === null ? null : JSON.stringify(resultado)])
+  const ver = async (u: string | null, expediente: string) => (await como(u, 'select ver_puesta($1) as r', [expediente])).rows[0]?.r as { vigente: boolean; autor: string; resultado: unknown } | null | undefined
+  const nuevo = async (u = ANA, cliente = clienteA) => String((await crearExpediente(u, cliente)).id)
+  const documento = (e: string, titulo: string, paginas: unknown) =>
+    como(ANA, `insert into documentos (expediente_id, titulo, tipo, fecha, paginas) values ($1, $2, 'x', '2027-01-01', $3) returning id`, [e, titulo, JSON.stringify(paginas)])
+
+  // El límite por hora es común a todo el archivo.
+  beforeEach(() => db.exec(`update lecturas set iniciada_en = now() - interval '2 hours' where despacho_id = '${A}'`))
+
+  it('envía un solo expediente, sin NIF, contacto, notas ni relato del cliente', async () => {
+    const cliente = String((await como(ANA, `insert into clientes (tipo, nombre, nif, contacto, email, telefono, notas) values ('persona', 'Olga', '87654321X', 'Olguita', 'olga@example.com', '600333444', 'secreto') returning id`)).rows[0]!.id)
+    const e = await nuevo(ANA, cliente), otro = await nuevo()
+    await como(ANA, `insert into actuaciones (expediente_id, fecha, texto) values ($1, '2027-02-01', 'De este'), ($2, '2027-02-01', 'De otro asunto')`, [e, otro])
+    for (const t of ['Relato del cliente: «me deben dinero»', 'Respuestas del cliente. ¿Urge? Sí.']) await como(ANA, `insert into actuaciones (expediente_id, fecha, texto) values ($1, '2027-02-01', $2)`, [e, t])
+    await documento(e, 'Auto', [['Se admite']])
+    await documento(e, 'Escaneado', [])
+    const { datos, hoy } = await pedir(ANA, e)
+    expect(hoy).toBe('2027-02-08')
+    expect(datos).toMatchObject({ cliente: 'Olga', documentos: [{ titulo: 'Auto', paginas: [['Se admite']] }], documentos_sin_leer: ['Escaneado'], actuaciones: [{ texto: 'De este' }], documentos_omitidos: [], actuaciones_omitidas: 0 })
+    expect(JSON.stringify(datos)).not.toMatch(/87654321X|Olguita|olga@|600333444|secreto|otro asunto|me deben|Urge/)
+  })
+
+  it('lo que no cabe se queda fuera entero y se dice', async () => {
+    const e = await nuevo()
+    const largo = String((await documento(e, 'Largo', [['x'.repeat(149_000)]])).rows[0]!.id)
+    await como(ANA, `insert into documentos (expediente_id, titulo, tipo, fecha, paginas) values ($1, 'Reciente', 'x', '2027-02-01', $2)`, [e, JSON.stringify([['y'.repeat(2000)]])])
+    for (let i = 0; i < 7; i++) await como(ANA, `insert into actuaciones (expediente_id, fecha, texto) values ($1, '2027-02-01', $2)`, [e, 'z'.repeat(8000)])
+    const { datos } = await pedir(ANA, e)
+    expect(datos.documentos).toMatchObject([{ titulo: 'Reciente' }])
+    expect(datos.documentos_omitidos).toEqual([largo])
+    expect([datos.actuaciones.length, datos.actuaciones_omitidas]).toEqual([6, 1])
+  })
+
+  it('otro despacho, una cuenta sin despacho o alguien sin cuenta no la piden, no la ven ni la guardan', async () => {
+    const e = await nuevo()
+    await expect(pedir(BLAS, e)).rejects.toMatchObject({ code: 'LX404' })
+    await expect(pedir(SIN_PERFIL, e)).rejects.toMatchObject({ code: 'LX404' })
+    await expect(pedir(null, e)).rejects.toMatchObject({ code: '42501' })
+    const { uso } = await pedir(ANA, e)
+    await expect(guardar(BLAS, uso)).rejects.toMatchObject({ code: 'LX409' })
+    await expect(guardar(null, uso)).rejects.toMatchObject({ code: '42501' })
+    await guardar(ANA, uso, { resumen: ['privado'] })
+    expect(await ver(ANA, e)).toMatchObject({ vigente: true, autor: 'Ana', resultado: { resumen: ['privado'] } })
+    expect(await ver(BLAS, e)).toBeFalsy()
+    expect(await ver(SIN_PERFIL, e)).toBeFalsy()
+    await expect(ver(null, e)).rejects.toMatchObject({ code: '42501' })
+    expect((await como(BLAS, 'select resultado from lecturas where id = $1', [uso])).rows).toEqual([])
+    await expect(como(ANA, `select private.contexto_puesta($1, $2)`, [expedienteB, B])).rejects.toMatchObject({ code: '42501' })
+    await expect(como(ANA, `update lecturas set resultado = '{}' where id = $1`, [uso])).rejects.toMatchObject({ code: '42501' })
+  })
+
+  it('avisa si el expediente ha cambiado, aunque no suba su versión', async () => {
+    const e = await nuevo()
+    await guardar(ANA, (await pedir(ANA, e)).uso)
+    expect((await ver(ANA, e))!.vigente).toBe(true)
+    await documento(e, 'Nuevo', [['Leído después']])
+    expect((await ver(ANA, e))!.vigente).toBe(false)
+  })
+
+  it('no toca el expediente, solo se guarda una vez y un fallo conserva la anterior', async () => {
+    const e = await nuevo()
+    const foto = async () => JSON.stringify((await cargar(ANA)).expedientes.find((x) => x.id === e))
+    const antes = await foto()
+    const { uso } = await pedir(ANA, e)
+    await expect(guardar(ANA, uso, [])).rejects.toMatchObject({ code: '22023' })
+    await guardar(ANA, uso, { resumen: ['primera'] })
+    await expect(guardar(ANA, uso)).rejects.toMatchObject({ code: 'LX409' })
+    await guardar(ANA, (await pedir(ANA, e)).uso, null)
+    expect((await ver(ANA, e))!.resultado).toEqual({ resumen: ['primera'] })
+    expect(await foto()).toBe(antes)
+  })
+
+  it('no se mezcla con los correos ni las lecturas, y comparte su límite de 20 por hora', async () => {
+    const e = await nuevo()
+    const correo = ((await como(ANA, 'select iniciar_correo($1) as r', [e])).rows[0]!.r as { uso: string }).uso
+    await expect(guardar(ANA, correo)).rejects.toMatchObject({ code: 'LX409' })
+    const { uso } = await pedir(ANA, e)
+    await expect(terminar(ANA, uso, [])).rejects.toMatchObject({ code: 'LX409' })
+    for (let i = 2; i < 20; i++) await pedir(ANA, e)
+    await expect(pedir(ANA, e)).rejects.toMatchObject({ code: 'LX429' })
+    await expect(como(ANA, 'select iniciar_correo($1)', [e])).rejects.toMatchObject({ code: 'LX429' })
   })
 })
