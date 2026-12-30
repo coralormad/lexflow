@@ -30,7 +30,8 @@ describe('fundamento de cada frase', () => {
     expect(frase('Se reclaman 42.800,00 euros.', PAGADO).resumen[0]).toMatchObject({ confianza: 'comprobado', fuentes: [{ texto: 'Demanda, pág.\u00a02', destino: '/expedientes/contradiccion/documentos/demanda?cita=asciende%20a%2042.800%2C00%20euros' }] })
     expect(frase('La demanda se presentó el 16 de noviembre de 2026.', nota('a2')).resumen[0]).toMatchObject({ confianza: 'anotado', fuentes: [{ destino: '#cronologia' }] })
     expect(frase('La cuantía es de 42.800 €.', nota('cuantia', 'ficha')).resumen[0]).toMatchObject({ confianza: 'anotado', fuentes: [{ texto: 'Ficha: Cuantía', destino: '#ficha' }] })
-    expect(frase('Una parte habla de 42.800 euros y la otra, de 38.500.', PAGADO, ABONADO).resumen[0]!.confianza).toBe('deduccion')
+    expect(frase('Una parte habla de 42.800 euros y la otra, de 38.500.', PAGADO, ABONADO).resumen[0]!.confianza).toBe('varias')
+    expect(frase('La cuantía es de 42.800 €.', PAGADO, nota('cuantia', 'ficha')).resumen[0]!.confianza).toBe('varias')
     expect(frase('Falta el albarán de entrega.', nota('r1', 'requerido')).resumen).toHaveLength(1)
   })
 
