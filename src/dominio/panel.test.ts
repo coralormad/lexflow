@@ -33,7 +33,7 @@ describe('panel', () => {
   })
 
   it('dice cuándo fue', () => {
-    expect([hace(HOY, HOY), hace('2027-02-07', HOY), hace('2027-01-29', HOY)]).toEqual(['hoy', 'ayer', 'hace 10 días'])
+    expect([HOY, '2027-02-07', '2027-01-29', '2026-02-09', '2026-02-08', '2024-02-01'].map((f) => hace(f, HOY))).toEqual(['hoy', 'ayer', 'hace 10 días', 'hace 364 días', 'hace un año', 'hace 3 años'])
   })
 
   it('saca iniciales de cualquier nombre', () => {

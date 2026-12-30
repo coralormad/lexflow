@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { importeHora, leerDuracion, leerGasto, leerHora, mostrarDuracion, pendiente, rentabilidad, resumen, totales, type Economia, type FormularioApunte } from './economia'
+import { importeHora, leerDuracion, leerGasto, leerHora, minutosDeReloj, mostrarDuracion, pendiente, rentabilidad, resumen, totales, type Economia, type FormularioApunte } from './economia'
 
 const hora = { id: 'h', expediente: 'e', fecha: '2027-02-01', minutos: 90, concepto: 'x', precio: 90, facturable: true, autor: null, minuta: null }
 const gasto = { id: 'g', expediente: 'e', fecha: '2027-02-01', concepto: 'x', importe: 30.1, suplido: true, autor: null, minuta: null }
@@ -12,11 +12,14 @@ describe('Economía', () => {
     expect(['', '0', '1:75', '25', 'dos', '-1', '1441 min'].map(leerDuracion)).toEqual([null, null, null, null, null, null, null])
   })
   it('muestra solo las unidades que hacen falta', () => {
-    expect([0, 30, 60, 90].map(mostrarDuracion)).toEqual(['0 h', '30 min', '1 h', '1 h 30 min'])
+    expect([0, 30, 60, 90, 80_067].map(mostrarDuracion)).toEqual(['0 h', '30 min', '1 h', '1 h 30 min', '1.334 h 27 min'])
   })
   it('redondea cada línea al céntimo', () => {
     expect(importeHora({ minutos: 1, precio: 0.3 })).toBe(0.01)
     expect(importeHora({ minutos: 20, precio: 100 })).toBe(33.33)
+  })
+  it('no propone el tiempo de un cronómetro olvidado', () => {
+    expect([0, 90, 719, 720, 7200].map((m) => minutosDeReloj(m * 60_000))).toEqual([1, 90, 719, null, null])
   })
   it('el IVA y el IRPF van sobre los honorarios, no sobre los suplidos', () => {
     expect(totales(100, 50, 21, 15)).toEqual({ cuotaIva: 21, cuotaIrpf: 15, total: 156 })
