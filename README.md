@@ -55,7 +55,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Clientes, expedientes, archivos, tareas y consultas | Reales: se guardan en la base de datos |
 | Radar, fuentes de la ficha, Agenda, alertas de plazo, ficha de llamada, conflictos de intereses y comprobación de citas | Reales: reglas en el código, sin IA |
 | Lectura de documentos con IA | Real: activada en la web publicada, con un máximo de 20 lecturas por hora y un límite de gasto mensual. Probada con cinco PDF ficticios ([resultados](#prueba-de-la-lectura-con-ia)) |
-| Correos escritos con IA | Programados, sin activar en la web publicada. Probados con respuestas imitadas y con un solo correo real (2 segundos, unos 0,005 $): faltan los casos difíciles |
+| Correos escritos con IA | Reales: activados en la web publicada. Probados con cinco correos reales sobre datos ficticios: ningún dato inventado, y sin prometer un resultado aunque se le pidió. De 2 a 6 segundos y unos 0,01 $ cada uno |
 | Resumen del expediente con IA | Programado, sin activar en la web publicada. Probado con respuestas imitadas, no con la IA real: falta medir si acierta |
 | Diligencia de ordenación de ejemplo | Su texto y sus datos se han preparado a mano. La revisión y el contraste funcionan de verdad |
 | Borrador para pedir documentación | Texto preparado con una plantilla, sin IA. LexFlow no envía correos: se envía desde la cuenta propia y se registra |
@@ -151,7 +151,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 283 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 284 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

@@ -77,7 +77,7 @@ export function Informe() {
           <Parte titulo="Situación">
             {cerrado && <p>Expediente cerrado.</p>}
             {!cerrado && senales.length === 0 && <p>El expediente está al día.</p>}
-            <ul className="space-y-2">{senales.map((s) => <li key={s.tipo + s.texto} className="break-inside-avoid"><span className="font-medium text-marino">{s.texto}.</span> {s.evidencia}</li>)}</ul>
+            <ul className="space-y-2">{senales.map((s) => <li key={s.tipo + s.texto + s.evidencia} className="break-inside-avoid"><span className="font-medium text-marino">{s.texto}.</span> {s.evidencia}</li>)}</ul>
             {accion && <p className="mt-3"><span className="font-medium text-marino">Siguiente actuación:</span> {accion.recomendacion}</p>}
           </Parte>
 
