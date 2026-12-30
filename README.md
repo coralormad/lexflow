@@ -27,7 +27,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Agenda en el calendario.** Descarga las fechas en un archivo para Google Calendar, Outlook o Apple, sin la ficha del cliente.
 - **Tareas en Google Calendar** (opcional). Lleva las tareas pendientes a un calendario propio en la cuenta de Google de quien se conecta. Al marcarlas como hechas, desaparecen de él.
 - **Ficha de llamada.** Se escribe un nombre, un teléfono o una referencia y aparece en una pantalla el asunto, lo último que pasó, los documentos que faltan y las próximas fechas. Si quien llama puede ser la parte contraria, avisa y no enseña el asunto.
-- **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad.
+- **Radar.** La pantalla de inicio ordena los expedientes por lo que los frena: un vencimiento cercano, un documento que falta, una tarea atrasada, semanas sin actividad. Propone el siguiente paso y enseña el cálculo de la prioridad. Al lado, las dos próximas semanas, lo siguiente por hacer, las consultas nuevas y los últimos movimientos.
 - **Contraste.** Si un documento contradice la ficha, lo avisa y enseña la frase exacta. Nada cambia hasta que el abogado lo aprueba.
 - **Asistente del expediente.** Responde a «¿qué falta?», «¿qué vence?» o «¿cuándo se presentó la demanda?» con lo que hay en el expediente y enlaza al dato. Si no lo encuentra, lo dice.
 - **Resumen del expediente con IA.** Con un botón dice en qué punto está el asunto, qué no cuadra entre los documentos, qué hechos faltan en la cronología y qué tareas convienen. Cada frase enlaza a su fuente y dice cuánto fiarse: cita comprobada, según lo anotado, según varias fuentes o sugerencia. Lo que no tiene fuente no se enseña, y se dice cuánto se ha descartado. Nada se añade sin pulsar.
@@ -38,14 +38,14 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 ### Un recorrido de cinco minutos
 
 1. Imagina que llama Lucía Ferrer: escribe «Ferrer» en **Llamada**. Prueba también con «Arcón», que es una parte contraria.
-2. Mira el **Radar**. Pulsa una de las cifras para filtrar.
+2. Mira el **Radar**. Filtra por motivo, o pulsa un día del calendario para abrirlo en la Agenda.
 3. Abre **Reclamación contractual** (2026/0012) y mira la **Ficha**: la cuantía está en duda. Pulsa el enlace para ver la frase de la **Diligencia de ordenación**, aprueba el dato y vuelve: ya tiene fuente.
 4. En ese expediente, pregunta «¿qué falta?», pulsa **Redactar** y abre **Informe para imprimir**.
 5. Pulsa Ctrl + K y busca «certificados bancarios»: aparece dentro de la Diligencia, con su página.
-6. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar.
+6. En **Impugnación de despido** (2026/0031), marca la tarea como hecha: el Radar deja de avisar. El aviso de abajo permite deshacerlo.
 7. Crea un cliente, ábrele un expediente y sube un archivo. Búscalo después en **Documentos**.
 8. Abre otro expediente con «Talleres Norte Vega» como parte contraria: avisa del posible conflicto de intereses.
-9. En un expediente, pulsa **Nueva tarea** y búscala en la **Agenda**.
+9. En un expediente, pulsa **+** junto a **Tareas** y busca la tarea en la **Agenda**. También se crea desde cualquier pantalla con **Nuevo**.
 10. En **Consultas**, lee la que ha llegado de la web y abre su expediente.
 
 ## Qué es demostración
@@ -167,7 +167,7 @@ npm run dev
 
 | Orden | Qué hace |
 |---|---|
-| `npm test` | 284 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
+| `npm test` | 291 pruebas. Las de permisos usan un PostgreSQL embebido: no necesitan Supabase |
 | `npm run lint` | Revisa el código |
 | `npm run build` | Comprueba los tipos y genera la web en `dist` |
 | `npm run instalacion` | Regenera `supabase/instalar.sql` si cambian las migraciones o los datos de ejemplo |

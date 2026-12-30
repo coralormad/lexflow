@@ -102,10 +102,10 @@ export function Portada() {
               </div>
               <div className="mt-12 grid gap-x-[7%] gap-y-12 lg:mt-16 lg:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
                 <dl className="flex flex-col justify-between">
-                  {CIFRAS.map((c) => (
+                  {CIFRAS.map((c, i) => (
                     <div key={c.nombre} className="flex items-start justify-between gap-6 border-t border-marino/25 pt-5 pb-10 last:pb-0">
                       <dt className="order-2 pt-1.5 text-right">{c.nombre}</dt>
-                      <dd className="text-[clamp(48px,4.2vw,64px)] leading-none whitespace-nowrap"><Cifra valor={c.valor} sufijo={c.sufijo} /></dd>
+                      <dd className="text-[clamp(48px,4.2vw,64px)] leading-none whitespace-nowrap"><Cifra valor={c.valor} sufijo={c.sufijo} retardo={i * 150} /></dd>
                     </div>
                   ))}
                 </dl>

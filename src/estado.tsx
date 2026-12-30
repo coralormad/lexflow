@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { HOY } from './datos/demo'
 import { enviarInvitacion, ErrorGoogle, type MotivoGoogle } from './datos/google'
 import * as servidor from './datos/servidor'
+import { Esqueleto } from './componentes/Esqueleto'
 import { anadirDocumento, leerArchivo, type NuevoDocumento } from './dominio/archivos'
 import { abrirExpediente } from './dominio/consulta'
 import { actuacion, alternarTarea, clienteDeConsulta, editarExpediente, nuevoExpediente, type DatosExpediente } from './dominio/gestion'
@@ -10,9 +11,16 @@ import { cumplirVencimiento } from './dominio/plazos'
 import { revisarDato, type Decision } from './dominio/revision'
 import type { Cliente, Expediente } from './dominio/tipos'
 
+/** Confirma algo ya guardado. Con `deshacer`, el mismo cambio se puede repetir al revés. */
+export interface Exito { id: number; texto: string; deshacer?: { que: 'tarea' | 'requerido'; expediente: string; id: string } }
+
 /** Los guardados devuelven falso (o nulo) si no se han podido hacer; el motivo queda en `aviso`. */
 interface Estado extends servidor.Datos {
   aviso: string
+  exito: Exito | null
+  cerrarExito: () => void
+  /** Hay un cambio de camino al servidor. */
+  guardando: boolean
   guardarCliente: (cliente: Cliente) => Promise<boolean>
   /** La nota, si la hay, queda en la cronología junto al cambio. */
   crearExpediente: (datos: DatosExpediente, nota?: string) => Promise<string | null>
@@ -34,10 +42,12 @@ interface Estado extends servidor.Datos {
   deshacer: () => void
   aprobarBorrador: (expediente: string, texto: string) => void
   marcarEnviado: (expediente: string) => void
-  alternarTarea: (expediente: string, tarea: string) => void
+  alternarTarea: (expediente: string, tarea: string) => Promise<boolean>
   cumplirVencimiento: (expediente: string) => Promise<boolean>
-  alternarRequerido: (expediente: string, requerido: string) => void
+  alternarRequerido: (expediente: string, requerido: string) => Promise<boolean>
 }
+
+const ANADIDO: Record<Novedad['tipo'], string> = { actuacion: 'Anotado en la cronología', tarea: 'Tarea creada', documento: 'Documento añadido a la lista' }
 
 const conNota = (e: Expediente, nota?: string): Expediente => (nota ? { ...e, actuaciones: [actuacion(HOY, nota), ...e.actuaciones] } : e)
 
@@ -76,6 +86,9 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
   const [datos, setDatos] = useState<servidor.Datos | null>(null)
   const [fallo, setFallo] = useState(false)
   const [aviso, setAviso] = useState('')
+  const [exito, setExito] = useState<Exito | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const numero = useRef(0)
   const [previo, setPrevio] = useState<{ expediente: Expediente; clave: string } | null>(null)
   const ocupado = useRef(false)
 
@@ -94,12 +107,15 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
     const { clientes, expedientes, consultas } = datos
 
     /** Primero se guarda y después se muestra. Un segundo clic mientras tanto no repite la operación. */
-    const operar = async (accion: () => Promise<servidor.Datos>) => {
+    const operar = async (accion: () => Promise<servidor.Datos>, hecho?: Omit<Exito, 'id'>) => {
       if (ocupado.current) return false
       ocupado.current = true
+      setGuardando(true)
       setAviso('')
+      setExito(null)
       try {
         setDatos(await accion())
+        if (hecho) setExito({ ...hecho, id: ++numero.current })
         return true
       } catch (e) {
         const motivo = e instanceof servidor.Fallo ? e.motivo : 'otro'
@@ -111,15 +127,16 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
         return false
       } finally {
         ocupado.current = false
+        setGuardando(false)
       }
     }
 
-    const cambiar = (id: string, cambio: (e: Expediente) => Expediente | Promise<Expediente>) =>
+    const cambiar = (id: string, cambio: (e: Expediente) => Expediente | Promise<Expediente>, exito?: Omit<Exito, 'id'>) =>
       operar(async () => {
         const nuevo = await cambio(expedientes.find((e) => e.id === id)!)
         const guardado = { ...nuevo, ...(await servidor.guardarExpediente(nuevo)) }
         return { ...datos, expedientes: expedientes.map((e) => (e.id === id ? guardado : e)) }
-      })
+      }, exito)
 
     const revisar = async (id: string, doc: string, ext: string, decision: Decision) => {
       const antes = expedientes.find((e) => e.id === id)
@@ -127,8 +144,8 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
       if (hecho && antes) setPrevio({ expediente: antes, clave: `${id}/${doc}/${ext}` })
     }
 
-    const modificar = async (id: string, cambio: (e: Expediente) => Expediente | Promise<Expediente>) => {
-      const hecho = await cambiar(id, cambio)
+    const modificar = async (id: string, cambio: (e: Expediente) => Expediente | Promise<Expediente>, exito?: string | Omit<Exito, 'id'>) => {
+      const hecho = await cambiar(id, cambio, typeof exito === 'string' ? { texto: exito } : exito)
       if (hecho) setPrevio(null)
       return hecho
     }
@@ -136,6 +153,9 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
     return {
       ...datos,
       aviso,
+      exito,
+      cerrarExito: () => setExito(null),
+      guardando,
       guardarCliente: async (cliente) => {
         const hecho = await operar(async () => {
           await servidor.guardarCliente(cliente)
@@ -145,17 +165,17 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
             clientes: existe ? clientes.map((c) => (c.id === cliente.id ? cliente : c)) : [...clientes, cliente],
             expedientes: expedientes.map((e) => (e.cliente.id === cliente.id ? { ...e, cliente } : e)),
           }
-        })
+        }, { texto: 'Cliente guardado' })
         if (hecho) setPrevio(null)
         return hecho
       },
       crearExpediente: async (d, nota) => {
         const nuevo = conNota(nuevoExpediente(d, HOY), nota)
-        const hecho = await operar(async () => ({ ...datos, expedientes: [...expedientes, { ...nuevo, ...(await servidor.guardarExpediente(nuevo)) }] }))
+        const hecho = await operar(async () => ({ ...datos, expedientes: [...expedientes, { ...nuevo, ...(await servidor.guardarExpediente(nuevo)) }] }), { texto: 'Expediente creado' })
         return hecho ? nuevo.id : null
       },
-      guardarExpediente: (id, d, nota) => modificar(id, (e) => conNota(editarExpediente(e, d, HOY), nota)),
-      anadir: (id, novedad) => modificar(id, (e) => anadirNovedad(e, novedad, HOY)),
+      guardarExpediente: (id, d, nota) => modificar(id, (e) => conNota(editarExpediente(e, d, HOY), nota), 'Cambios guardados'),
+      anadir: (id, novedad) => modificar(id, (e) => anadirNovedad(e, novedad, HOY), ANADIDO[novedad.tipo]),
       subirDocumento: (id, archivo, d) =>
         modificar(id, async (e) => {
           const leido = leerArchivo(archivo)
@@ -164,7 +184,7 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
           const ruta = `${datos.despacho}/${id}/${doc}.${leido.extension}`
           await servidor.subirArchivo(ruta, archivo, leido.mime)
           return anadirDocumento(e, d, { id: doc, ruta, mime: leido.mime, tamano: archivo.size }, HOY)
-        }),
+        }, 'Archivo guardado en el expediente'),
       leerDocumento: async (documento) => {
         setAviso('')
         let motivo: servidor.MotivoFallo | null = null
@@ -194,19 +214,19 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
           expedientes: [...expedientes, { ...nuevo, ...(await servidor.guardarExpediente(nuevo, existia ? null : cliente, id)) }],
           clientes: existia ? clientes : [...clientes, cliente],
           consultas: consultas.filter((x) => x.id !== id),
-        }))
+        }), { texto: 'Expediente abierto' })
         return hecho ? nuevo.id : null
       },
       descartarConsulta: (id) =>
         operar(async () => {
           await servidor.archivarConsulta(id)
           return { ...datos, consultas: consultas.filter((c) => c.id !== id) }
-        }),
+        }, { texto: 'Consulta archivada' }),
       responderCita: (id, aceptar) =>
         operar(async () => {
           await servidor.responderCita(id, aceptar)
           return { ...datos, consultas: consultas.map((c) => (c.id === id && c.cita ? { ...c, cita: { ...c.cita, estado: aceptar ? 'confirmada' : 'rechazada' } } : c)) }
-        }),
+        }, { texto: aceptar ? 'Cita confirmada' : 'Cita rechazada' }),
       invitarCita: async (id) => {
         setAviso('')
         let invitada: boolean | null = null
@@ -234,29 +254,36 @@ export function ProveedorEstado({ children }: { children: ReactNode }) {
           actuaciones: actual.actuaciones.length > expediente.actuaciones.length ? [actuacion(HOY, 'Se ha deshecho el último cambio'), ...actual.actuaciones] : actual.actuaciones,
         }))
       },
-      alternarTarea: (id, tarea) => void modificar(id, (e) => alternarTarea(e, tarea, HOY)),
-      cumplirVencimiento: (id) => modificar(id, (e) => cumplirVencimiento(e, HOY)),
-      alternarRequerido: (id, requerido) => void modificar(id, (e) => alternarRequerido(e, requerido, HOY)),
-      aprobarBorrador: (id, texto) => void modificar(id, (e) => (e.borrador ? { ...e, borrador: { ...e.borrador, texto, aprobado: true } } : e)),
+      alternarTarea: (id, tarea) => {
+        const t = expedientes.find((e) => e.id === id)?.tareas.find((x) => x.id === tarea)
+        return modificar(id, (e) => alternarTarea(e, tarea, HOY), t?.hecha
+          ? 'La tarea vuelve a estar pendiente'
+          : { texto: `Tarea hecha: ${t?.titulo ?? ''}`, deshacer: { que: 'tarea', expediente: id, id: tarea } })
+      },
+      cumplirVencimiento: (id) => modificar(id, (e) => cumplirVencimiento(e, HOY), 'Vencimiento cumplido y anotado en la cronología'),
+      alternarRequerido: (id, requerido) => {
+        const r = expedientes.find((e) => e.id === id)?.requeridos.find((x) => x.id === requerido)
+        return modificar(id, (e) => alternarRequerido(e, requerido, HOY), r?.recibido
+          ? 'El documento vuelve a estar pendiente'
+          : { texto: `Documento recibido: ${r?.nombre ?? ''}`, deshacer: { que: 'requerido', expediente: id, id: requerido } })
+      },
+      aprobarBorrador: (id, texto) => void modificar(id, (e) => (e.borrador ? { ...e, borrador: { ...e.borrador, texto, aprobado: true } } : e), 'Borrador aprobado'),
       marcarEnviado: (id) =>
         void modificar(id, (e) => ({
           ...e,
           requeridos: e.requeridos.map((r) => (r.recibido ? r : { ...r, solicitadoEl: HOY })),
           actuaciones: [actuacion(HOY, `Documentación solicitada a ${e.cliente.contacto}`), ...e.actuaciones],
-        })),
+        }), 'Envío registrado en la cronología'),
     }
-  }, [datos, aviso, previo, cargar])
+  }, [datos, aviso, exito, guardando, previo, cargar])
 
   if (!valor) {
+    if (!fallo) return <Esqueleto />
     return (
-      <div className="contenedor grid min-h-dvh place-content-center text-center" role="status">
-        {fallo ? (
-          <>
-            <h1 className="text-[32px] leading-tight">No se han podido cargar los datos</h1>
-            <p className="mt-3">Comprueba la conexión y vuelve a intentarlo.</p>
-            <button type="button" className="boton boton-lleno mx-auto mt-6" onClick={() => void cargar()}>Reintentar</button>
-          </>
-        ) : <p className="text-gris">Cargando los datos del despacho…</p>}
+      <div className="contenedor grid min-h-dvh place-content-center text-center" role="alert">
+        <h1 className="text-[32px] leading-tight">No se han podido cargar los datos</h1>
+        <p className="mt-3">Comprueba la conexión y vuelve a intentarlo.</p>
+        <button type="button" className="boton boton-lleno mx-auto mt-6" onClick={() => void cargar()}>Reintentar</button>
       </div>
     )
   }

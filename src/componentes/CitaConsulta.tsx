@@ -36,7 +36,7 @@ export function CitaConsulta({ consulta: c, cita }: { consulta: Consulta; cita: 
   const sinRetirar = cita.estado === 'rechazada' && cita.invitada
 
   return (
-    <section className="mb-4 rounded-bloque bg-papel p-6">
+    <section className="tarjeta mb-4 p-6">
       <h2 className={`text-[24px] leading-tight ${color}`} role="status">{nombre}</h2>
       <p className="mt-2 font-medium text-marino first-letter:uppercase">{textoCita(cita)}</p>
       {cita.estado === 'pedida' && <p className="mt-2">{pasada ? 'La fecha ya ha pasado.' : 'Al confirmarla, esa hora deja de ofrecerse en la web y aparece en la Agenda.'}</p>}
