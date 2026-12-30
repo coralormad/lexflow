@@ -1,68 +1,98 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AvisoConflicto } from '../componentes/AvisoConflicto'
-import { Buscador, useBusqueda } from '../componentes/Buscador'
+import { Avatar } from '../componentes/Avatar'
+import { Buscador, useBusqueda, useTramo } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector } from '../componentes/Campo'
-import { COLOR_PLAZO } from '../componentes/colorPlazo'
+import { Etiqueta, EtiquetaPlazo } from '../componentes/Etiqueta'
 import { Flecha } from '../componentes/Flecha'
-import { EQUIPO, HOY } from '../datos/demo'
+import { Icono } from '../componentes/Icono'
+import { Progreso } from '../componentes/Progreso'
+import { Segmentos } from '../componentes/Segmentos'
+import { Volver } from '../componentes/Volver'
+import { EQUIPO } from '../datos/demo'
 import { anotarConflictos, buscarConflictos } from '../dominio/conflictos'
 import { fechaCorta } from '../dominio/formato'
 import { coincide, datosDeExpediente, FASES, leerExpediente, MATERIAS, type Errores, type FormularioExpediente } from '../dominio/gestion'
-import { estadoPlazo, textoPlazo } from '../dominio/plazos'
+import { avance, ordenar, type Orden } from '../dominio/panel'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
 import { NoEncontrado } from './NoEncontrado'
 
 export const ListaExpedientes = ({ lista }: { lista: Expediente[] }) => (
   <ul>
-    {lista.map((e) => (
-      <li key={e.id} className="fila grid gap-x-10 gap-y-1 border-t border-linea py-5 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_170px]">
-        <div className="min-w-0">
-          <h3 className="text-[22px] leading-tight wrap-anywhere"><Link to={`/expedientes/${e.id}`} className="enlace-fila">{e.titulo} <Flecha /></Link></h3>
-          <p className="mt-1 text-gris wrap-anywhere">{e.referencia}, {e.cliente.nombre}</p>
-        </div>
-        <p>{e.materia}<span className="block text-gris">{e.fase}</span></p>
-        <p className="md:text-right">
-          {e.estado === 'cerrado' ? <span className="text-gris">Cerrado</span> : e.ficha.fechaLimite ? <span className={COLOR_PLAZO[estadoPlazo(e.ficha.fechaLimite, HOY)]}>{textoPlazo(e.ficha.fechaLimite, HOY)}<span className="block text-[14px] text-gris">{fechaCorta(e.ficha.fechaLimite)}</span></span> : <span className="text-gris">Sin vencimiento</span>}
-          <span className="block text-gris">{e.responsable}</span>
-        </p>
-      </li>
-    ))}
+    {lista.map((e) => {
+      const { documentos, tareas } = avance(e)
+      return (
+        <li key={e.id} className="fila grid items-center gap-x-8 gap-y-3 border-t border-trazo px-5 py-4 md:grid-cols-[minmax(0,1fr)_170px_170px]">
+          <div className="min-w-0">
+            <h3 className="text-[20px] leading-tight wrap-anywhere"><Link to={`/expedientes/${e.id}`} className="enlace-fila">{e.titulo} <Flecha /></Link></h3>
+            <p className="mt-0.5 text-gris wrap-anywhere">{e.referencia}, {e.cliente.nombre}</p>
+            <p className="mt-2 flex flex-wrap items-center gap-1.5"><Etiqueta>{e.materia}</Etiqueta><Etiqueta>{e.fase}</Etiqueta></p>
+          </div>
+          <div className="flex gap-x-6 gap-y-2 *:flex-1 md:flex-col">
+            <Progreso nombre="Documentos" avance={documentos} />
+            <Progreso nombre="Tareas" avance={tareas} />
+            {documentos.total + tareas.total === 0 && <p className="text-[14px] text-gris">Sin tareas ni documentos pedidos</p>}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 md:flex-col md:items-end">
+            {e.estado === 'cerrado' ? <Etiqueta>Cerrado</Etiqueta> : e.ficha.fechaLimite ? <span className="md:text-right"><EtiquetaPlazo fecha={e.ficha.fechaLimite} /><span className="mt-0.5 block text-[14px] text-gris">{fechaCorta(e.ficha.fechaLimite)}</span></span> : <span className="text-[14px] text-gris">Sin vencimiento</span>}
+            <span className="flex min-w-0 items-center gap-2 text-[14px] text-gris"><Avatar nombre={e.responsable} className="avatar-pequeno" /><span className="line-clamp-1 min-w-0 wrap-anywhere">{e.responsable}</span></span>
+          </div>
+        </li>
+      )
+    })}
   </ul>
 )
+
+const ESTADOS = [['abierto', 'Abiertos'], ['cerrado', 'Cerrados'], ['todos', 'Todos']] as const
 
 export function Expedientes() {
   const { expedientes } = useEstado()
   const { q, parametros, cambiar } = useBusqueda()
   const estado = parametros.get('estado') ?? 'abierto'
-  const delEstado = expedientes.filter((e) => estado === 'todos' || e.estado === estado)
-  const lista = delEstado.filter((e) => coincide(q, datosDeExpediente(e))).sort((a, b) => b.referencia.localeCompare(a.referencia))
-  const otros = q.trim() && estado !== 'todos' ? expedientes.filter((e) => e.estado !== estado && coincide(q, datosDeExpediente(e))).length : 0
-  const abiertos = expedientes.filter((e) => e.estado === 'abierto').length
+  const responsable = parametros.get('responsable') ?? ''
+  const orden = (parametros.get('orden') ?? 'reciente') as Orden
+  const responsables = [...new Set([...expedientes.map((e) => e.responsable), ...(responsable ? [responsable] : [])])].sort((a, b) => a.localeCompare(b, 'es'))
+  const hallados = expedientes.filter((e) => (!responsable || e.responsable === responsable) && coincide(q, datosDeExpediente(e)))
+  const lista = ordenar(hallados.filter((e) => estado === 'todos' || e.estado === estado), orden)
+  const otros = hallados.length - lista.length
+  const filtrado = Boolean(q.trim() || responsable)
+  const { visibles, mas } = useTramo(lista, [q, estado, responsable, orden].join('|'))
 
   return (
     <>
-      <Cabecera titulo="Expedientes" previo={<p>{abiertos} {abiertos === 1 ? 'abierto' : 'abiertos'}</p>} />
-      <div className="contenedor mt-10">
-        <div className="flex flex-wrap items-end gap-4">
-          <Buscador etiqueta="Buscar por referencia, título, cliente o parte contraria" valor={q} alCambiar={(v) => cambiar('q', v)} />
-          <div>
-            <label htmlFor="estado" className="mb-1.5 block font-medium text-marino">Estado</label>
-            <select id="estado" className="campo" value={estado} onChange={(ev) => cambiar('estado', ev.target.value === 'abierto' ? '' : ev.target.value)}>
-              <option value="abierto">Abiertos</option>
-              <option value="cerrado">Cerrados</option>
-              <option value="todos">Todos</option>
-            </select>
+      <Cabecera titulo="Expedientes" acciones={<Link to="/expedientes/nuevo" className="boton boton-lleno"><Icono nombre="mas" />Nuevo expediente</Link>} />
+      <div className="contenedor mt-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <Buscador etiqueta="Referencia, título, cliente o parte contraria" valor={q} alCambiar={(v) => cambiar('q', v)} />
+          <Segmentos etiqueta="Estado" valor={estado} alCambiar={(v) => cambiar('estado', v === 'abierto' ? '' : v)}
+            opciones={ESTADOS.map(([valor, nombre]) => ({ valor, nombre, cuenta: hallados.filter((e) => valor === 'todos' || e.estado === valor).length }))} />
+          <div className="flex min-w-0 flex-wrap gap-3 md:ml-auto">
+            {responsables.length > 1 && (
+              <label className="min-w-0"><span className="sr-only">Responsable</span>
+                <select className="campo max-w-[220px]" value={responsable} onChange={(ev) => cambiar('responsable', ev.target.value)}>
+                  <option value="">Todo el equipo</option>
+                  {responsables.map((r) => <option key={r}>{r}</option>)}
+                </select>
+              </label>
+            )}
+            <label><span className="sr-only">Ordenar por</span>
+              <select className="campo" value={orden} onChange={(ev) => cambiar('orden', ev.target.value === 'reciente' ? '' : ev.target.value)}>
+                <option value="reciente">Más recientes</option>
+                <option value="vencimiento">Vencen antes</option>
+                <option value="cliente">Por cliente</option>
+              </select>
+            </label>
           </div>
-          <Link to="/expedientes/nuevo" className="boton boton-lleno sm:ml-auto">Nuevo expediente</Link>
         </div>
-        <p role="status" className="mt-6 text-gris">
-          {q.trim() ? (lista.length ? `${lista.length} de ${delEstado.length}` : `Ningún expediente coincide con «${q.trim()}».`) : lista.length === 0 && 'No hay expedientes en este estado.'}
-          {otros > 0 && <button type="button" className="enlace ml-2" onClick={() => cambiar('estado', 'todos')}>Ver {otros} en otro estado</button>}
+        <p role="status" className={filtrado || lista.length === 0 ? 'mt-4 text-gris' : ''}>
+          {filtrado ? (lista.length ? `${lista.length} ${lista.length === 1 ? 'coincidencia' : 'coincidencias'}` : q.trim() ? `Ningún expediente coincide con «${q.trim()}».` : 'Nada con estos filtros.') : lista.length === 0 && 'No hay expedientes en este estado.'}
+          {filtrado && otros > 0 && <button type="button" className="enlace ml-2" onClick={() => cambiar('estado', 'todos')}>Ver {otros} en otro estado</button>}
         </p>
-        <div className="mt-2"><ListaExpedientes lista={lista} /></div>
+        {lista.length > 0 && <div className="tarjeta mt-4"><ListaExpedientes lista={visibles} /></div>}
+        {mas}
       </div>
     </>
   )
@@ -112,11 +142,11 @@ export function EditarExpediente() {
 
   return (
     <>
-      <Cabecera titulo={e ? 'Editar expediente' : 'Nuevo expediente'} previo={<Link to={volver} className="enlace text-crema">Volver</Link>}>
-        <p className="mt-5 text-[17px]">{e ? e.referencia : 'La referencia se asigna al crearlo'}</p>
+      <Cabecera titulo={e ? 'Editar expediente' : 'Nuevo expediente'} previo={<Volver a={volver}>{e ? e.titulo : delCliente ? delCliente.nombre : 'Expedientes'}</Volver>}>
+        <p className="mt-1.5 text-gris">{e ? e.referencia : 'La referencia se asigna al crearlo'}</p>
       </Cabecera>
-      <form noValidate className="contenedor mt-10" onSubmit={(ev) => { ev.preventDefault(); void enviar(ev.currentTarget) }}>
-        <div className="grid max-w-[820px] gap-x-6 gap-y-6 sm:grid-cols-2">
+      <form noValidate className="contenedor mt-6" onSubmit={(ev) => { ev.preventDefault(); void enviar(ev.currentTarget) }}>
+        <div className="tarjeta grid max-w-[820px] gap-x-6 gap-y-6 p-5 sm:grid-cols-2 sm:p-7">
           <Selector id="clienteId" etiqueta="Cliente" ancho defaultValue={e?.cliente.id ?? delCliente?.id ?? ''} error={errores.clienteId} onChange={(ev) => setPartes({ clienteId: ev.target.value, contrario })}>
             <option value="" disabled>Elige un cliente</option>
             {clientes.toSorted((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.nif && ` (${c.nif})`}</option>)}
@@ -132,7 +162,7 @@ export function EditarExpediente() {
               <option value="cerrado">Cerrado</option>
             </Selector>
           )}
-          <h2 className="mt-4 border-t border-marino/30 pt-6 text-[24px] leading-tight sm:col-span-2">Datos del asunto</h2>
+          <h2 className="mt-4 border-t border-trazo pt-6 text-[22px] leading-tight sm:col-span-2">Datos del asunto</h2>
           <Campo id="contrario" etiqueta="Parte contraria" opcional defaultValue={e?.ficha.contrario ?? ''} error={errores.contrario} autoComplete="off" onChange={(ev) => setPartes({ clienteId, contrario: ev.target.value })} />
           <Campo id="cuantia" etiqueta="Cuantía en euros" opcional inputMode="decimal" defaultValue={e?.ficha.cuantia ? e.ficha.cuantia.replace('.', ',') : ''} error={errores.cuantia} autoComplete="off" />
           <div role="status" className="empty:hidden sm:col-span-2">
@@ -152,7 +182,7 @@ export function EditarExpediente() {
           <Campo id="fechaLimite" etiqueta="Próximo vencimiento" opcional type="date" min="2000-01-01" max="2100-12-31" defaultValue={e?.ficha.fechaLimite ?? ''} error={errores.fechaLimite} ayuda="Introduce la fecha tú: LexFlow no calcula plazos" />
           <Campo id="asuntoVencimiento" etiqueta="Qué vence" opcional defaultValue={e?.asuntoVencimiento ?? ''} error={errores.asuntoVencimiento} autoComplete="off" />
         </div>
-        <div className="mt-8 flex gap-2">
+        <div className="mt-5 flex gap-2">
           <button type="submit" className="boton boton-lleno">{e ? 'Guardar cambios' : 'Crear expediente'}</button>
           <Link to={volver} className="boton boton-discreto">Cancelar</Link>
         </div>
