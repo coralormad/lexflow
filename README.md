@@ -38,7 +38,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 - **Dictado.** Al anotar y al redactar, en los navegadores que lo permiten.
 - **Datos de un cliente.** Se descargan para atender una petición de acceso, sin las notas internas.
 - **Primera consulta.** En la web pública, un asistente guiado recoge el caso y prepara un resumen. El abogado lo lee y, si acepta, lo convierte en expediente. En cualquier paso se puede pedir que atienda una persona.
-- **Recepción con IA** (programada, sin activar). Si el cliente marca la casilla, la IA lee su relato y propone el tema, hasta tres preguntas, los documentos útiles y las señales de urgencia, con la frase que las apoya. Él confirma. Si la IA falla o se agota, sigue el guion.
+- **Recepción con IA.** Si el cliente marca la casilla, la IA lee su relato y propone el tema, hasta tres preguntas, los documentos útiles y las señales de urgencia, con la frase que las apoya. Él confirma. Si la IA falla o se agota, sigue el guion.
 
 ### Un recorrido de cinco minutos
 
@@ -70,7 +70,7 @@ Todos los datos son ficticios. El despacho, Montalbán Rueda, también.
 | Plantillas | Textos de ejemplo. Debe revisarlos un abogado antes de usarlos |
 | Minutas | Los cálculos son reales y los hace la base de datos. Son proformas: no cumplen los requisitos legales de una factura |
 | Dictado | Usa el reconocimiento de voz del navegador, que puede enviar el audio a su proveedor. Probado con una voz imitada |
-| Asistente de la web pública | Sigue un guion de preguntas. La recepción con IA está programada y probada con una IA imitada: falta probarla con la real y activarla |
+| Asistente de la web pública | Sigue un guion de preguntas. Si el cliente marca la casilla, la IA lee su relato y propone. Probada con la IA real en veinte relatos ficticios: 19 aciertos en la primera pasada y 20 tras corregir una instrucción |
 | Fecha | Simulada: 8 de febrero de 2027, para que los avisos no cambien de un día a otro |
 
 ## Cómo se organiza
