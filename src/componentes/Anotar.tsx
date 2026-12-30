@@ -4,6 +4,7 @@ import { CLASES_ACTUACION, leerNovedad, RESULTADOS, type FormularioNovedad, type
 import type { Errores } from '../dominio/gestion'
 import type { Expediente } from '../dominio/tipos'
 import { useEstado } from '../estado'
+import { Dictar, unirDictado } from './Dictar'
 import { Campo, enfocarError, Selector, Texto } from './Campo'
 
 const TEXTOS = {
@@ -64,6 +65,7 @@ export function Anotar({ tipo, clase: inicial = 'Llamada', expediente, alCerrar 
               )}
             </div>
             <Texto id="detalle" etiqueta={resultados ? 'Observaciones' : 'Qué ha pasado'} opcional={Boolean(resultados)} rows={3} maxLength={4000} error={errores.detalle} autoFocus />
+            <Dictar alDictar={(t) => { const n = dialogo.current?.querySelector<HTMLTextAreaElement>('#detalle'); if (n) n.value = unirDictado(n.value, t, 4000) }} />
             <Campo id="dia" etiqueta="Fecha" type="date" min="2000-01-01" max={HOY} defaultValue={HOY} error={errores.dia} ayuda="No se podrá borrar: la cronología conserva todo" />
             {resultados && expediente.estado === 'abierto' && (
               <Campo id="seguimiento" etiqueta="Volver a contactar el" opcional type="date" min={HOY} max="2100-12-31" error={errores.seguimiento} ayuda="Crea una tarea para ese día" />
