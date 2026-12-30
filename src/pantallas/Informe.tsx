@@ -1,6 +1,8 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { Cabecera } from '../componentes/Cabecera'
+import { Icono } from '../componentes/Icono'
+import { Volver } from '../componentes/Volver'
 import { DESPACHO } from '../datos/despacho'
 import { HOY } from '../datos/demo'
 import { ETIQUETAS, fechaCorta, fechaEscrita, mostrarValor } from '../dominio/formato'
@@ -54,12 +56,11 @@ export function Informe() {
   return (
     <>
       <div className="print:hidden">
-        <Cabecera titulo="Informe del expediente" previo={<Link to={`/expedientes/${e.id}`} className="enlace text-crema">Volver al expediente</Link>}>
-          <p className="mt-5 max-w-[60ch] text-[17px]">Para una reunión o para pasar el asunto a un compañero. En la ventana de impresión puedes guardarlo como PDF.</p>
-          <button type="button" className="boton boton-crema mt-6" onClick={() => window.print()}>Imprimir o guardar en PDF</button>
+        <Cabecera titulo="Informe del expediente" previo={<Volver a={`/expedientes/${e.id}`}>{e.titulo}</Volver>} acciones={<button type="button" className="boton boton-lleno" onClick={() => window.print()}><Icono nombre="imprimir" />Imprimir o guardar en PDF</button>}>
+          <p className="mt-1.5 max-w-[70ch] text-gris">Para una reunión o para pasar el asunto a un compañero. En la ventana de impresión puedes guardarlo como PDF.</p>
         </Cabecera>
         {ocultas > 0 && (
-          <div className="contenedor mt-8">
+          <div className="contenedor mt-4">
             <label className="inline-flex min-h-10 items-center gap-3">
               <input type="checkbox" className="size-5 accent-marino" checked={internas} onChange={(ev) => setInternas(ev.target.checked)} />
               Incluir en la cronología las anotaciones internas ({ocultas})
@@ -68,8 +69,8 @@ export function Informe() {
         )}
       </div>
 
-      <article className="contenedor informe mt-8 print:mt-0">
-        <div className="max-w-[820px] print:max-w-none">
+      <article className="contenedor informe mt-4 print:mt-0">
+        <div className="tarjeta max-w-[900px] p-6 sm:p-12 print:max-w-none print:border-0 print:p-0">
           <p className="text-[14px] text-gris">{DESPACHO.nombre}. Informe interno del {fechaEscrita(HOY)}</p>
           <h1 className="mt-3 text-[34px] leading-tight wrap-anywhere">{e.titulo}</h1>
           <p className="mt-2 wrap-anywhere">{e.referencia}, {e.cliente.nombre}</p>

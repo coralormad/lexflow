@@ -107,9 +107,9 @@ export function GoogleCalendar({ expedientes }: { expedientes: Expediente[] }) {
   }
 
   return (
-    <section aria-labelledby="titulo-calendario" className="mt-6 max-w-[760px] rounded-bloque bg-crema p-6">
+    <section aria-labelledby="titulo-calendario" className="border-t border-trazo pt-4 first:border-t-0 first:pt-0">
       {/* No puede llamarse «google»: el navegador crearía window.google con este título y taparía la biblioteca. */}
-      <h2 id="titulo-calendario" className="text-[22px] leading-tight">Google Calendar</h2>
+      <h2 id="titulo-calendario" className="text-[20px] leading-tight">Google Calendar</h2>
       {conectado === false && fase !== 'trabajando' && (
         <p className="mt-2">Lleva a tu calendario las tareas pendientes de todo el equipo y las citas que confirmes. El cliente recibe la invitación por correo.</p>
       )}

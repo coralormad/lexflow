@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Buscador, useBusqueda } from '../componentes/Buscador'
+import { Avatar } from '../componentes/Avatar'
+import { Buscador, useBusqueda, useTramo } from '../componentes/Buscador'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError, Selector, Texto } from '../componentes/Campo'
 import { EnlaceCorreo } from '../componentes/EnlaceCorreo'
 import { Flecha } from '../componentes/Flecha'
+import { Icono } from '../componentes/Icono'
+import { Segmentos } from '../componentes/Segmentos'
+import { Volver } from '../componentes/Volver'
 import { enlaceTelefono } from '../dominio/formato'
 import { coincide, datosDeCliente, leerCliente, type Errores, type FormularioCliente } from '../dominio/gestion'
 import type { Cliente } from '../dominio/tipos'
@@ -12,37 +16,59 @@ import { useEstado } from '../estado'
 import { ListaExpedientes } from './Expedientes'
 import { NoEncontrado } from './NoEncontrado'
 
+const TIPOS = [['', 'Todos'], ['persona', 'Particulares'], ['empresa', 'Empresas']] as const
+
 export function Clientes() {
   const { clientes, expedientes } = useEstado()
-  const { q, cambiar } = useBusqueda()
-  const lista = clientes.filter((c) => coincide(q, datosDeCliente(c))).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const { q, parametros, cambiar } = useBusqueda()
+  const tipo = parametros.get('tipo') ?? ''
+  const hallados = clientes.filter((c) => coincide(q, datosDeCliente(c)))
+  const lista = hallados.filter((c) => !tipo || c.tipo === tipo).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const { visibles, mas } = useTramo(lista, `${q}|${tipo}`)
+  const cuenta = new Map<string, { abiertos: number; total: number }>()
+  for (const e of expedientes) {
+    const n = cuenta.get(e.cliente.id) ?? { abiertos: 0, total: 0 }
+    cuenta.set(e.cliente.id, { abiertos: n.abiertos + Number(e.estado === 'abierto'), total: n.total + 1 })
+  }
+  const asuntos = (id: string) => {
+    const { abiertos, total } = cuenta.get(id) ?? { abiertos: 0, total: 0 }
+    if (total === 0) return 'Sin expedientes'
+    if (abiertos === 0) return total === 1 ? '1 cerrado' : `${total} cerrados`
+    return abiertos === 1 ? '1 abierto' : `${abiertos} abiertos`
+  }
 
   return (
     <>
-      <Cabecera titulo="Clientes" previo={<p>{clientes.length} {clientes.length === 1 ? 'ficha' : 'fichas'}</p>} />
-      <div className="contenedor mt-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <Buscador etiqueta="Buscar por nombre, NIF, correo o teléfono" valor={q} alCambiar={(v) => cambiar('q', v)} />
-          <Link to="/clientes/nuevo" className="boton boton-lleno">Nuevo cliente</Link>
+      <Cabecera titulo="Clientes" acciones={<Link to="/clientes/nuevo" className="boton boton-lleno"><Icono nombre="mas" />Nuevo cliente</Link>} />
+      <div className="contenedor mt-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <Buscador etiqueta="Nombre, NIF, correo o teléfono" valor={q} alCambiar={(v) => cambiar('q', v)} />
+          <Segmentos etiqueta="Tipo de cliente" valor={tipo} alCambiar={(v) => cambiar('tipo', v)} opciones={TIPOS.map(([valor, nombre]) => ({ valor, nombre, cuenta: hallados.filter((c) => !valor || c.tipo === valor).length }))} />
         </div>
-        <p role="status" className="mt-6 text-gris">
-          {q.trim() ? (lista.length ? `${lista.length} de ${clientes.length}` : `Ningún cliente coincide con «${q.trim()}».`) : clientes.length === 0 && 'Todavía no hay clientes. Crea el primero con Nuevo cliente.'}
+        <p role="status" className={q.trim() || lista.length === 0 ? 'mt-4 text-gris' : ''}>
+          {q.trim() ? (lista.length ? `${lista.length} ${lista.length === 1 ? 'coincidencia' : 'coincidencias'}` : `Ningún cliente coincide con «${q.trim()}».`) : lista.length === 0 && (clientes.length ? 'No hay clientes de este tipo.' : 'Todavía no hay clientes. Crea el primero con Nuevo cliente.')}
         </p>
-        <ul className="mt-2">
-          {lista.map((c) => {
-            const n = expedientes.filter((e) => e.cliente.id === c.id).length
-            return (
-              <li key={c.id} className="fila grid gap-x-10 gap-y-1 border-t border-linea py-5 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_130px]">
+        {lista.length > 0 && (
+          <ul className="tarjeta mt-4">
+            {visibles.map((c) => (
+              <li key={c.id} className="fila grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-trazo px-5 py-4 md:grid-cols-[36px_minmax(0,1.3fr)_minmax(0,1fr)_110px_auto]">
+                <Avatar nombre={c.nombre} />
                 <div className="min-w-0">
-                  <h2 className="text-[22px] leading-tight wrap-anywhere"><Link to={`/clientes/${c.id}`} className="enlace-fila">{c.nombre} <Flecha /></Link></h2>
-                  <p className="mt-1 text-gris">{c.tipo === 'empresa' ? 'Empresa' : 'Particular'}{c.nif && `, ${c.nif}`}</p>
+                  <h2 className="text-[20px] leading-tight wrap-anywhere"><Link to={`/clientes/${c.id}`} className="enlace-fila">{c.nombre} <Flecha /></Link></h2>
+                  <p className="mt-0.5 text-[14px] text-gris">{c.tipo === 'empresa' ? 'Empresa' : 'Particular'}{c.nif && `, ${c.nif}`}<span className="md:hidden">. {asuntos(c.id)}</span></p>
                 </div>
-                <p className="relative z-1 justify-self-start wrap-anywhere">{c.tipo === 'empresa' && c.contacto !== c.nombre && <span className="block">{c.contacto}</span>}{c.email || c.telefono || <span className="text-gris">Sin datos de contacto</span>}</p>
-                <p className="text-gris md:text-right">{n === 0 ? 'Sin expedientes' : n === 1 ? '1 expediente' : `${n} expedientes`}</p>
+                <p className="hidden min-w-0 wrap-anywhere md:block">{c.tipo === 'empresa' && c.contacto !== c.nombre && <span className="line-clamp-1">{c.contacto}</span>}<span className="line-clamp-1 text-gris">{c.email || c.telefono || 'Sin datos de contacto'}</span></p>
+                <p className="hidden text-gris md:block md:text-right">{asuntos(c.id)}</p>
+                {/* Por encima del enlace que cubre la fila. */}
+                <span className="relative z-1 flex w-20 justify-end">
+                  {c.telefono && <a className="boton boton-icono" href={enlaceTelefono(c.telefono)} aria-label={`Llamar a ${c.contacto}`} title={c.telefono}><Icono nombre="telefono" /></a>}
+                  {c.email && <EnlaceCorreo className="boton boton-icono" para={c.email} etiqueta={`Escribir a ${c.contacto}`}><Icono nombre="correo" /></EnlaceCorreo>}
+                </span>
               </li>
-            )
-          })}
-        </ul>
+            ))}
+          </ul>
+        )}
+        {mas}
       </div>
     </>
   )
@@ -62,21 +88,22 @@ export function PantallaCliente() {
 
   return (
     <>
-      <Cabecera titulo={c.nombre} previo={<Link to="/clientes" className="enlace text-crema">Volver a Clientes</Link>}>
-        <p className="mt-5 text-[17px]">{c.tipo === 'empresa' ? 'Empresa' : 'Particular'}</p>
+      <Cabecera titulo={c.nombre} previo={<Volver a="/clientes">Clientes</Volver>} acciones={<>
+        {c.telefono && <a className="boton" href={enlaceTelefono(c.telefono)}><Icono nombre="telefono" />Llamar</a>}
+        {c.email && <EnlaceCorreo className="boton" para={c.email}><Icono nombre="correo" />Escribir</EnlaceCorreo>}
+        <Link to={`/expedientes/nuevo?cliente=${c.id}`} className="boton boton-lleno"><Icono nombre="mas" />Nuevo expediente</Link>
+      </>}>
+        <p className="mt-1.5 text-gris">{c.tipo === 'empresa' ? 'Empresa' : 'Particular'}</p>
       </Cabecera>
-      <div className="contenedor mt-10 grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-[28px] leading-tight">Expedientes</h2>
-            <Link to={`/expedientes/nuevo?cliente=${c.id}`} className="boton boton-lleno">Nuevo expediente</Link>
-          </div>
-          {suyos.length ? <ListaExpedientes lista={suyos} /> : <p>Este cliente todavía no tiene expedientes.</p>}
+      <div className="contenedor mt-6 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="tarjeta min-w-0">
+          <h2 className="px-5 pt-5 pb-3 text-[22px] leading-tight">Expedientes</h2>
+          {suyos.length ? <ListaExpedientes lista={suyos} /> : <p className="border-t border-trazo px-5 py-6">Este cliente todavía no tiene expedientes.</p>}
         </section>
-        <section className="border-t border-marino/30 pt-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-[24px] leading-tight">Datos</h2>
-            <Link to={`/clientes/${c.id}/editar`} className="boton">Editar</Link>
+        <section className="tarjeta min-w-0 px-5 py-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-[22px] leading-tight">Datos</h2>
+            <Link to={`/clientes/${c.id}/editar`} className="boton"><Icono nombre="editar" />Editar</Link>
           </div>
           <dl className="space-y-3">
             <div>
@@ -126,9 +153,9 @@ export function EditarCliente() {
 
   return (
     <>
-      <Cabecera titulo={previo ? 'Editar cliente' : 'Nuevo cliente'} previo={<Link to={volver} className="enlace text-crema">{previo ? 'Volver a la ficha' : 'Volver a Clientes'}</Link>} />
-      <form noValidate className="contenedor mt-10" onSubmit={(ev) => { ev.preventDefault(); void enviar(ev.currentTarget) }}>
-        <div className="grid max-w-[820px] gap-x-6 gap-y-6 sm:grid-cols-2">
+      <Cabecera titulo={previo ? 'Editar cliente' : 'Nuevo cliente'} previo={<Volver a={volver}>{previo ? previo.nombre : 'Clientes'}</Volver>} />
+      <form noValidate className="contenedor mt-6" onSubmit={(ev) => { ev.preventDefault(); void enviar(ev.currentTarget) }}>
+        <div className="tarjeta grid max-w-[820px] gap-x-6 gap-y-6 p-5 sm:grid-cols-2 sm:p-7">
           <Selector id="tipo" etiqueta="Tipo de cliente" value={tipo} onChange={(ev) => setTipo(ev.target.value as Cliente['tipo'])}>
             <option value="persona">Particular</option>
             <option value="empresa">Empresa</option>
@@ -140,7 +167,7 @@ export function EditarCliente() {
           <Campo id="telefono" etiqueta="Teléfono" opcional type="tel" defaultValue={inicial.telefono} error={errores.telefono} autoComplete="off" />
           <Texto id="notas" etiqueta="Notas" opcional ancho defaultValue={inicial.notas} error={errores.notas} />
         </div>
-        <div className="mt-8 flex gap-2">
+        <div className="mt-5 flex gap-2">
           <button type="submit" className="boton boton-lleno">{previo ? 'Guardar cambios' : 'Crear cliente'}</button>
           <Link to={volver} className="boton boton-discreto">Cancelar</Link>
         </div>
