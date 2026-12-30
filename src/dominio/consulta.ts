@@ -1,8 +1,9 @@
 import { textoCita, type Cita } from './cita'
 import { actuacion } from './gestion'
+import { fraseDelRelato, SENALES, type TipoSenal } from './senales'
 import type { Cliente, Expediente } from './tipos'
 
-/** Preguntas, documentos y resumen de la primera consulta. Todo son reglas: la IA podrá sustituir el guion, no la revisión. */
+/** Preguntas, documentos y resumen de la primera consulta. Todo son reglas. Lo que añade la IA se comprueba en `recepcion.ts`. */
 
 export interface Opcion {
   valor: string
@@ -192,11 +193,48 @@ export const asuntoDe = (id: string) => ASUNTOS.find((a) => a.id === id) ?? ASUN
 
 export const correoValido = (texto: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(texto.trim())
 
+/** Lo que se añade al guion viaja con las respuestas, con un nombre que ninguna pregunta usa. */
+const DE_IA = 'ia:'
+const DE_SENAL = 'senal:'
+const DE_ANTES = 'antes:'
+const PERSONA = 'persona'
+export const PIDE_PERSONA = 'Prefiero que me atienda una persona.'
+
+export interface Anadido {
+  /** Pregunta de la IA y lo que contestó el cliente. */
+  extras: Record<string, string>
+  senales: { tipo: TipoSenal; frase: string }[]
+  persona: boolean
+}
+
+export const anadir = (respuestas: Record<string, string>, { extras, senales, persona }: Anadido): Record<string, string> => ({
+  ...respuestas,
+  ...Object.fromEntries(Object.entries(extras).flatMap(([p, r]) => (r.trim() ? [[DE_IA + p, r.trim()]] : []))),
+  ...Object.fromEntries(senales.map((s) => [DE_SENAL + s.tipo, s.frase])),
+  ...(persona ? { [PERSONA]: 'Sí' } : {}),
+})
+
+/** Al cambiar de tema porque lo sugiere la IA se conservan las respuestas que indican urgencia: la IA nunca quita una. */
+export function urgentes(idAsunto: string, respuestas: Record<string, string>): Record<string, string> {
+  const suyas = asuntoDe(idAsunto).preguntas.filter((p) => p.opciones.some((o) => o.urge && o.valor === respuestas[p.id]))
+  return {
+    ...Object.fromEntries(Object.entries(respuestas).filter(([id]) => id.startsWith(DE_ANTES))),
+    ...Object.fromEntries(suyas.map((p) => [`${DE_ANTES}${idAsunto}:${p.id}`, respuestas[p.id]!])),
+  }
+}
+
+export const hayPeligro = (respuestas: Record<string, string>) =>
+  Object.entries(respuestas).some(([id, valor]) => valor === 'Sí' && (id === 'peligro' || (id.startsWith(DE_ANTES) && id.endsWith(':peligro'))))
+
 export interface Resumen {
   titulo: string
   area: string
+  /** Las de las reglas primero y después las que vio la IA. */
   urgencias: string[]
-  hechos: { pregunta: string; respuesta: string }[]
+  /** Frase del relato en la que se apoya cada urgencia vista por la IA. */
+  frases: Record<string, string>
+  persona: boolean
+  hechos: { pregunta: string; respuesta: string; deIA?: boolean }[]
   relato: string
   tiene: DocumentoUtil[]
   faltan: DocumentoUtil[]
@@ -212,11 +250,25 @@ export function resumir(c: Pick<Consulta, 'asunto' | 'respuestas' | 'relato' | '
     if (urge) urgencias.push(urge)
     return { pregunta: p.texto, respuesta: respuesta ?? 'Sin responder' }
   })
+  for (const [id, valor] of Object.entries(c.respuestas).filter(([k]) => k.startsWith(DE_ANTES))) {
+    const [, anterior, pregunta] = id.split(':')
+    const urge = asuntoDe(anterior!).preguntas.find((p) => p.id === pregunta)?.opciones.find((o) => o.valor === valor)?.urge
+    if (urge && !urgencias.includes(urge)) urgencias.push(urge)
+  }
+  const frases: Record<string, string> = {}
+  for (const [tipo, s] of Object.entries(SENALES)) {
+    // Se comprueba otra vez: lo que llega de la web lo puede haber escrito cualquiera.
+    const frase = fraseDelRelato(c.relato, c.respuestas[DE_SENAL + tipo] ?? '')
+    if (frase && !urgencias.some((u) => s.regla?.test(u))) frases[s.texto] = frase
+  }
+  const extras = Object.entries(c.respuestas).filter(([id]) => id.startsWith(DE_IA)).map(([id, respuesta]) => ({ pregunta: id.slice(DE_IA.length), respuesta, deIA: true }))
   return {
     titulo: asunto.titulo,
     area: asunto.area,
-    urgencias,
-    hechos,
+    urgencias: [...urgencias, ...Object.keys(frases)],
+    frases,
+    persona: c.respuestas[PERSONA] === 'Sí',
+    hechos: [...hechos, ...extras],
     relato: c.relato.trim(),
     tiene: asunto.documentos.filter((d) => c.tiene.includes(d.id)),
     faltan: asunto.documentos.filter((d) => !c.tiene.includes(d.id)),
@@ -255,7 +307,7 @@ export function abrirExpediente(c: Consulta, cliente: Cliente, hoy: string, resp
     actuaciones: [
       actuacion(hoy, 'Expediente abierto a partir de la consulta web'),
       ...(cita ? [actuacion(hoy, `Cita confirmada: ${textoCita(cita)}`)] : []),
-      actuacion(c.fecha, `Respuestas del cliente. ${r.hechos.map((h) => `${h.pregunta} ${h.respuesta}.`).join(' ')}`),
+      actuacion(c.fecha, `Respuestas del cliente. ${r.persona ? 'Pide que le atienda una persona. ' : ''}${r.hechos.map((h) => `${h.pregunta} ${h.respuesta}.`).join(' ')}`),
       actuacion(c.fecha, `Relato del cliente: «${r.relato}»`),
     ],
     borrador: {

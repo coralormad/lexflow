@@ -1,6 +1,7 @@
 import { createClient, FunctionsHttpError } from '@supabase/supabase-js'
 import type { Hueco } from '../dominio/cita'
 import type { Consulta } from '../dominio/consulta'
+import type { PropuestaRecepcion } from '../dominio/recepcion'
 import type { ResultadoPuesta } from '../dominio/puesta'
 import type { Cliente, Expediente } from '../dominio/tipos'
 
@@ -100,6 +101,16 @@ export async function ponerAlDia(expediente: string) {
   if (!error) return
   const { motivo } = error instanceof FunctionsHttpError ? await (error.context as Response).json().catch(() => ({})) : {}
   throw new Fallo(DE_LECTURA.includes(motivo) ? motivo : 'otro', error.message)
+}
+
+/** La única IA de la web pública. Tiene su propia clave y su propio límite. */
+export const RECEPCION_ACTIVA = import.meta.env.VITE_RECEPCION_IA === 'si'
+
+/** Lee el relato y propone. No guarda nada. Si falla por lo que sea, el asistente sigue con su guion. */
+export async function leerRelato(consulta: { asunto: string; respuestas: { pregunta: string; respuesta: string }[]; relato: string }, senal: AbortSignal) {
+  const { data, error } = await supabase.functions.invoke('recepcion', { body: consulta, signal: senal })
+  if (error) throw new Fallo('ia', error.message)
+  return data as PropuestaRecepcion
 }
 
 export async function enlaceArchivo(ruta: string) {

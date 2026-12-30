@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { Link } from 'react-router'
 import { DESPACHO } from '../datos/despacho'
+import { RECEPCION_ACTIVA } from '../datos/servidor'
 
 /** Debe describir lo que la aplicación hace de verdad: revísalo si cambia qué se guarda, dónde o quién lo ve. */
 const APARTADOS = [
@@ -12,9 +13,16 @@ const APARTADOS = [
     titulo: 'Para qué y quién lo ve',
     parrafos: [
       'Para enseñar cómo recibe un despacho una consulta. La ve quien entra con la cuenta de demostración, incluidas las personas que evalúan el proyecto.',
-      'LexFlow no envía correos por su cuenta, no se usa para publicidad y ninguna IA lee su consulta.',
+      `LexFlow no envía correos por su cuenta, no se usa para publicidad y ${RECEPCION_ACTIVA ? 'ninguna IA lee su consulta si usted no lo pide' : 'ninguna IA lee su consulta'}.`,
     ],
   },
+  ...(RECEPCION_ACTIVA ? [{
+    titulo: 'Su relato y la IA',
+    parrafos: [
+      'Solo si marca la casilla «Quiero que la IA lea mi relato», se envían a Anthropic, la empresa que ofrece la IA Claude, su relato, el tema elegido y las respuestas que ha dado hasta ese momento. No se envían su nombre ni su correo, que se piden después, salvo que los escriba en el relato.',
+      'Claude propone el tema, preguntas, documentos y señales de urgencia, y usted decide. No da consejo jurídico. Si no marca la casilla, el asistente funciona igual con su guion. LexFlow guarda cuántas veces se usa y su coste, no lo que escribe. Sus contestaciones a esas preguntas y las frases marcadas como urgentes se guardan con la consulta, si la envía.',
+    ],
+  }] : []),
   {
     titulo: 'Dónde está',
     parrafos: ['La consulta se guarda en Supabase, en servidores de Irlanda. La web se publica con Vercel. Como cualquier proveedor de alojamiento, los dos pueden registrar datos técnicos de la visita, como la dirección IP.'],
