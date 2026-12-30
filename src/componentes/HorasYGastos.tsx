@@ -66,7 +66,7 @@ export function HorasYGastos({ expediente: e }: { expediente: Expediente }) {
         {lista.map((x) => {
           const minuta = datos.minutas.find((m) => m.id === x.minuta)
           return (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-linea py-3">
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-trazo py-3">
               <span className="min-w-0 wrap-anywhere">{x.concepto}<span className="block text-[14px] text-gris">{fechaCorta(x.fecha)}, {x.detalle}{x.autor && `, ${x.autor}`}</span></span>
               {minuta ? <Link className="enlace" to={`/economia/minutas/${minuta.id}`}>{minuta.numero}</Link> : x.minuta ? <span className="text-gris">En una minuta</span> : <button type="button" className="boton boton-discreto" disabled={ocupado} aria-label={`Borrar: ${x.concepto}`} onClick={() => { if (confirm(`¿Borrar «${x.concepto}»? No se puede deshacer.`)) void hacer(() => borrarApunte(x.tabla, x.id)) }}>Borrar</button>}
             </li>

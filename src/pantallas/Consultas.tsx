@@ -2,14 +2,21 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { AvisoConflicto } from '../componentes/AvisoConflicto'
 import { Cabecera } from '../componentes/Cabecera'
 import { CitaConsulta, ESTADO_CITA } from '../componentes/CitaConsulta'
+import { Etiqueta } from '../componentes/Etiqueta'
+import { Flecha } from '../componentes/Flecha'
 import { ResumenConsulta } from '../componentes/ResumenConsulta'
+import { Volver } from '../componentes/Volver'
+import { HOY } from '../datos/demo'
 import { textoCita } from '../dominio/cita'
 import { fechaCorta } from '../dominio/formato'
+import { hace } from '../dominio/panel'
 import { resumir } from '../dominio/consulta'
 import { anotarConflictos, buscarConflictos } from '../dominio/conflictos'
 import { clienteDeConsulta } from '../dominio/gestion'
 import { useEstado } from '../estado'
 import { NoEncontrado } from './NoEncontrado'
+
+const TONO_CITA = { pedida: 'ambar', confirmada: 'verde', rechazada: 'neutro' } as const
 
 export function Consultas() {
   const { consultas } = useEstado()
@@ -21,20 +28,19 @@ export function Consultas() {
   return (
     <>
       <Cabecera titulo={n === 0 ? 'No hay consultas nuevas' : n === 1 ? 'Una consulta por atender' : `${n} consultas por atender`} previo={<p>Recibidas desde la web</p>} />
-      <div className="contenedor mt-10 lg:mt-14">
-        {n === 0 && <p>Cuando alguien cuente su caso en la web, aparecerá aquí con su resumen.</p>}
-        <ul>
+      <div className="contenedor mt-5">
+        {n === 0 && <p className="tarjeta p-6">Cuando alguien cuente su caso en la web, aparecerá aquí con su resumen.</p>}
+        <ul className="grid gap-3 xl:grid-cols-2">
           {orden.map(({ c, r }) => (
-            <li key={c.id} className="grid gap-x-10 gap-y-4 border-t border-marino/30 py-9 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="min-w-0">
-                <h2 className="text-[30px] leading-tight wrap-anywhere">{r.titulo}</h2>
-                <p className="mt-1 text-gris wrap-anywhere">{c.nombre}, {fechaCorta(c.fecha)}</p>
-                {r.urgencias.map((u) => <p key={u} className="mt-3 font-medium text-alerta">{u}</p>)}
-                {c.cita && <p className={`mt-3 font-medium ${ESTADO_CITA[c.cita.estado].color}`}>{ESTADO_CITA[c.cita.estado].nombre}: {textoCita(c.cita)}</p>}
-                <p className="mt-3 line-clamp-2 max-w-[75ch] wrap-anywhere">«{r.relato}»</p>
-                <p className="mt-3 text-gris">Dice tener {r.tiene.length} de {r.tiene.length + r.faltan.length} documentos</p>
-              </div>
-              <Link to={`/consultas/${c.id}`} className="boton self-start">Leer resumen</Link>
+            <li key={c.id} className="tarjeta fila flex flex-col overflow-hidden p-5 sm:p-6">
+              <h2 className="text-[22px] leading-tight wrap-anywhere"><Link to={`/consultas/${c.id}`} className="enlace-fila">{r.titulo} <Flecha /></Link></h2>
+              <p className="mt-1 text-gris wrap-anywhere">{c.nombre}, <time dateTime={c.fecha} title={fechaCorta(c.fecha)}>{hace(c.fecha, HOY)}</time></p>
+              {r.urgencias.map((u) => <p key={u} className="mt-3 font-medium text-alerta">{u}</p>)}
+              <p className="mt-3 line-clamp-3 max-w-[75ch] wrap-anywhere">«{r.relato}»</p>
+              <p className="mt-auto flex flex-wrap gap-1.5 pt-4">
+                {c.cita && <Etiqueta tono={TONO_CITA[c.cita.estado]}>{ESTADO_CITA[c.cita.estado].nombre}: {textoCita(c.cita)}</Etiqueta>}
+                <Etiqueta>Dice tener {r.tiene.length} de {r.tiene.length + r.faltan.length} documentos</Etiqueta>
+              </p>
             </li>
           ))}
         </ul>
@@ -58,15 +64,15 @@ export function PantallaConsulta() {
 
   return (
     <>
-      <Cabecera titulo={r.titulo} previo={<Link to="/consultas" className="enlace text-crema">Volver a Consultas</Link>}>
-        <p className="mt-5 text-[17px] wrap-anywhere">{c.nombre}, {c.email}</p>
+      <Cabecera titulo={r.titulo} previo={<Volver a="/consultas">Consultas</Volver>}>
+        <p className="mt-1.5 text-gris wrap-anywhere">{c.nombre}, {c.email}</p>
       </Cabecera>
-      <div className="contenedor mt-10 grid gap-x-14 gap-y-10 lg:mt-14 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <ResumenConsulta resumen={r} />
+      <div className="contenedor mt-6 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="tarjeta min-w-0 p-5 sm:p-7"><ResumenConsulta resumen={r} /></div>
         <aside className="order-first xl:order-none">
-          <div className={c.cita ? '' : 'xl:sticky xl:top-6'}>
+          <div className={c.cita ? '' : 'xl:sticky xl:top-[76px]'}>
           {c.cita && <CitaConsulta consulta={c} cita={c.cita} />}
-          <div className="rounded-bloque bg-papel p-6">
+          <div className="tarjeta p-6">
             <h2 className="text-[24px] leading-tight">¿Acepta el asunto?</h2>
             <p className="mt-3">Al abrir el expediente se crean la ficha, la lista de documentos y un borrador para pedirlos. No se envía nada.</p>
             <p className="mt-3 wrap-anywhere">{existia ? <>Se vinculará a la ficha de <Link to={`/clientes/${cliente.id}`} className="enlace">{cliente.nombre}</Link>, que usa el mismo correo. Comprueba que es la misma persona.</> : 'También se creará su ficha de cliente.'}</p>

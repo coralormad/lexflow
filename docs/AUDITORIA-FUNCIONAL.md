@@ -49,7 +49,7 @@
 
 ## Comprobado
 
-- 309 pruebas, tipos, lint y build. Incluyen dos despachos, tres roles y redondeos incómodos: el total de pantalla coincide con el de la base de datos.
+- 316 pruebas (ya unida con `mejora-interfaz`), tipos, lint y build. Incluyen dos despachos, tres roles y redondeos incómodos: el total de pantalla coincide con el de la base de datos.
 - Copia y restauración ensayadas con las tablas nuevas, con huellas idénticas.
 - Recorrido en una réplica local a 320 y 1280 px: anotar, emitir, cobrar, rol de abogado, cronómetro y concepto de 270 letras sin espacios.
 
@@ -57,7 +57,7 @@
 
 ## Para publicarlo
 
-1. Unir esta rama con `mejora-interfaz`. Coinciden `Marco.tsx`, `Expediente.tsx`, `Clientes.tsx` y `Documentos.tsx`.
+1. Hecho: unida con `mejora-interfaz` el 30/12/2026. Falta llevarla a `main`.
 2. Hacer una copia y aplicar `supabase/migrations/20261230000000_economia.sql`. Sin ella, la web funciona y esta parte avisa de que falta.
 3. Ejecutar `supabase/tests/aislamiento-real.sql`.
 

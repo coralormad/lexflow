@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { AbrirArchivo } from '../componentes/AbrirArchivo'
 import { Cabecera } from '../componentes/Cabecera'
 import { Campo, enfocarError } from '../componentes/Campo'
+import { Volver } from '../componentes/Volver'
 import { HOY } from '../datos/demo'
 import { citaContiene, contrastar, localizarCita } from '../dominio/citas'
 import { ETIQUETAS, fechaCorta, leerValor, mostrarValor } from '../dominio/formato'
@@ -43,23 +44,22 @@ export function Lectura() {
 
   return (
     <>
-      <Cabecera titulo={d.titulo} previo={<Link to={`/expedientes/${e.id}`} className="enlace text-crema">Volver a {e.titulo}</Link>}>
-        <p className="mt-5 text-[17px]">{d.tipo}, {fechaCorta(d.fecha)}</p>
-        {!d.ruta && <p className="mt-3 max-w-[60ch]">Demostración: el documento y sus datos se han preparado a mano, sin IA. La comprobación de citas y la revisión son reales.</p>}
-        {d.ruta && <div className="mt-5 flex flex-wrap gap-2"><AbrirArchivo documento={d} clase="boton-crema" /></div>}
+      <Cabecera titulo={d.titulo} previo={<Volver a={`/expedientes/${e.id}`}>{e.titulo}</Volver>} acciones={d.ruta && <AbrirArchivo documento={d} />}>
+        <p className="mt-1.5 text-gris">{d.tipo}, {fechaCorta(d.fecha)}</p>
+        {!d.ruta && <p className="mt-2 max-w-[75ch] text-[14px] text-gris">Demostración: el documento y sus datos se han preparado a mano, sin IA. La comprobación de citas y la revisión son reales.</p>}
       </Cabecera>
 
-      <div className="contenedor mt-10 grid gap-10 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <section aria-label="Datos encontrados" className="xl:sticky xl:top-6 xl:order-2 xl:max-h-[calc(100dvh-48px)] xl:self-start xl:overflow-y-auto xl:[scrollbar-width:thin]">
-          <h2 className="text-[26px] leading-tight">{pendientes ? `${pendientes} ${pendientes === 1 ? 'dato' : 'datos'} por revisar` : d.extracciones.length ? 'Todo revisado' : 'Sin datos para la ficha'}</h2>
-          <p className="mt-1 mb-5 text-gris">{d.extracciones.length ? 'Nada cambia en la ficha hasta que lo apruebes.' : 'La IA no ha encontrado ningún dato que proponer. Revisa el documento por si falta algo.'}</p>
+      <div className="contenedor mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <section aria-label="Datos encontrados" className="tarjeta min-w-0 px-1 py-5 xl:sticky xl:top-[76px] xl:order-2 xl:max-h-[calc(100dvh-96px)] xl:self-start xl:overflow-y-auto xl:[scrollbar-width:thin]">
+          <h2 className="px-4 text-[22px] leading-tight">{pendientes ? `${pendientes} ${pendientes === 1 ? 'dato' : 'datos'} por revisar` : d.extracciones.length ? 'Todo revisado' : 'Sin datos para la ficha'}</h2>
+          <p className="mt-1 mb-4 px-4 text-gris">{d.extracciones.length ? 'Nada cambia en la ficha hasta que lo apruebes.' : 'La IA no ha encontrado ningún dato que proponer. Revisa el documento por si falta algo.'}</p>
           <ul>
             {d.extracciones.map((x) => (
               <Dato key={x.id} e={e} d={d} x={x} activo={activo === x.id} alVerCita={(raton) => { setActivo(x.id); mostrar(idCita(x.id), raton) }} />
             ))}
           </ul>
         </section>
-        <section aria-label="Documento" className="space-y-6 bg-niebla p-3 sm:p-8 xl:order-1">
+        <section aria-label="Documento" className="min-w-0 space-y-6 rounded-[14px] bg-crema p-3 sm:p-8 xl:order-1">
           {d.paginas.map((parrafos, p) => (
             <article key={p} aria-label={`Página ${p + 1}`} className="mx-auto max-w-[680px] bg-white px-6 py-10 sm:px-14 sm:py-16">
               {parrafos.length === 0 && <p className="text-gris">Esta página no tiene texto que se pueda leer. Mírala en el archivo original.</p>}
@@ -142,7 +142,7 @@ function Dato({ e, d, x, activo, alVerCita }: { e: Expediente; d: Documento; x: 
   }
 
   return (
-    <li id={idDato(x.id)} className={`border-t border-linea px-4 py-5 transition-colors duration-150 ${activo ? 'bg-papel' : ''}`}>
+    <li id={idDato(x.id)} className={`border-t border-trazo px-4 py-5 transition-colors duration-150 ${activo ? 'bg-crema/60' : ''}`}>
       <h3 className="font-sans text-[14px] text-gris">{nombre}</h3>
       <p className="mt-0.5 text-[18px] font-medium text-marino">{mostrarValor(x.campo, x.valor)}</p>
 

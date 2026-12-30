@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Cabecera } from '../componentes/Cabecera'
 import { EmitirMinuta, euros, Totales } from '../componentes/EmitirMinuta'
+import { Icono } from '../componentes/Icono'
 import { useEconomia } from '../componentes/useEconomia'
+import { Volver } from '../componentes/Volver'
 import { DESPACHO } from '../datos/despacho'
 import { cambiarMinuta } from '../datos/economia'
 import { mostrarDuracion, rentabilidad, resumen, type Minuta } from '../dominio/economia'
@@ -30,24 +32,24 @@ export function Economia() {
     <>
       <Cabecera titulo={datos && !datos.gestiona ? 'Mis horas' : 'Horas y minutas'} previo={<p>{datos && !datos.gestiona ? 'Solo lo que has anotado tú' : 'Cuentas por expediente'}</p>}>
         {r && (
-          <dl className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {([['Pendiente de minuta, sin IVA', euros(r.porFacturar)], ...(datos.gestiona ? [['Emitido y por cobrar', euros(r.porCobrar)], ['Cobrado', euros(r.cobrado)]] : []), ['Tiempo anotado', mostrarDuracion(r.minutos)]] as [string, string][]).map(([n, v]) => (
-              <div key={n} className="flex flex-col-reverse justify-end border-t border-crema/50 pt-4"><dt className="mt-1 text-[14px]">{n}</dt><dd className="text-[clamp(26px,2.4vw,36px)] leading-tight">{v}</dd></div>
+              <div key={n} className="tarjeta flex flex-col-reverse justify-end px-4 py-3.5"><dt className="mt-1 text-[14px] text-gris">{n}</dt><dd className="font-serif text-[clamp(24px,2vw,30px)] leading-tight text-marino">{v}</dd></div>
             ))}
           </dl>
         )}
       </Cabecera>
-      <div className="contenedor mt-10 space-y-14">
+      <div className="contenedor mt-6 space-y-4">
         {!datos && (fallo ? <div role="alert"><p>{textoFallo}</p>{fallo !== 'sin_instalar' && <button type="button" className="boton mt-4" onClick={() => void cargar()}>Reintentar</button>}</div> : <p className="text-gris">Cargando…</p>)}
         {preparar && <EmitirMinuta expediente={preparar} economia={economia} alCerrar={() => setPreparar(null)} />}
         {datos && (
-          <section>
-            <h2 className="text-[28px] leading-tight">Por expediente</h2>
+          <section className="tarjeta px-5 py-5 sm:px-6">
+            <h2 className="text-[22px] leading-tight">Por expediente</h2>
             {datos.gestiona && <p className="mt-2 max-w-[75ch] text-gris">El resultado es lo emitido en minutas, sin IVA ni suplidos, menos los gastos propios anotados. No incluye sueldos ni gastos generales.</p>}
             {filas.length === 0 && <p className="mt-4">Todavía no hay horas ni gastos. Anótalos desde cada expediente.</p>}
             <ul className="mt-4">
               {filas.map(({ e, r }) => (
-                <li key={e.id} className="grid gap-x-8 gap-y-4 border-t border-linea py-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_150px] lg:items-center">
+                <li key={e.id} className="grid gap-x-8 gap-y-4 border-t border-trazo py-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)_150px] lg:items-center">
                   <div className="min-w-0"><h3 className="text-[20px] leading-tight wrap-anywhere"><Link to={`/expedientes/${e.id}#economia`} className="underline-offset-4 hover:underline">{e.titulo}</Link></h3><p className="mt-1 text-gris wrap-anywhere">{e.referencia}, {e.cliente.nombre}</p></div>
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
                     {([['Tiempo', mostrarDuracion(r.minutos)], ['Pendiente', euros(r.porFacturar)], ...(datos.gestiona ? [['Resultado', euros(r.resultado)], ['Por hora', r.porHora === null ? 'Sin minutas' : euros(r.porHora)]] : [])] as [string, string][]).map(([n, v]) => <div key={n} className="min-w-0"><dt className="text-[13px] text-gris">{n}</dt><dd className={v.startsWith('-') ? 'text-alerta' : ''}>{v}</dd></div>)}
@@ -59,12 +61,12 @@ export function Economia() {
           </section>
         )}
         {datos?.gestiona && (
-          <section>
-            <h2 className="text-[28px] leading-tight">Minutas</h2>
+          <section className="tarjeta px-5 py-5 sm:px-6">
+            <h2 className="text-[22px] leading-tight">Minutas</h2>
             {datos.minutas.length === 0 && <p className="mt-4">Todavía no se ha emitido ninguna.</p>}
             <ul className="mt-4">
               {datos.minutas.map((m) => (
-                <li key={m.id} className="grid gap-x-8 gap-y-1 border-t border-linea py-4 sm:grid-cols-[140px_minmax(0,1fr)_auto_120px] sm:items-center">
+                <li key={m.id} className="grid gap-x-8 gap-y-1 border-t border-trazo py-4 sm:grid-cols-[140px_minmax(0,1fr)_auto_120px] sm:items-center">
                   <Link className="enlace font-medium" to={`/economia/minutas/${m.id}`}>{m.numero}</Link>
                   <span className="min-w-0 wrap-anywhere">{m.cliente}<span className="block text-[14px] text-gris">{fechaCorta(m.fecha)}</span></span>
                   <Estado m={m} />
@@ -92,19 +94,19 @@ export function PantallaMinuta() {
   return (
     <>
       <div className="print:hidden">
-        <Cabecera titulo={`Minuta ${m.numero}`} previo={<Link to="/economia" className="enlace text-crema">Volver a Horas y minutas</Link>}>
-          <p className="mt-5 text-[17px]">{ESTADOS[m.estado].nombre}{m.cobradaEl && ` el ${fechaCorta(m.cobradaEl)}`}{m.autor && `. Emitida por ${m.autor}`}</p>
+        <Cabecera titulo={`Minuta ${m.numero}`} previo={<Volver a="/economia">Horas y minutas</Volver>}>
+          <p className="mt-1.5 text-gris">{ESTADOS[m.estado].nombre}{m.cobradaEl && ` el ${fechaCorta(m.cobradaEl)}`}{m.autor && `. Emitida por ${m.autor}`}</p>
           <div className="mt-6 flex flex-wrap gap-2">
-            <button type="button" className="boton boton-crema" onClick={() => window.print()}>Imprimir o guardar en PDF</button>
-            {m.estado === 'emitida' && <button type="button" className="boton boton-crema" disabled={ocupado} onClick={() => cambiar('cobrada')}>Marcar como cobrada</button>}
-            {m.estado === 'cobrada' && <button type="button" className="boton boton-crema" disabled={ocupado} onClick={() => cambiar('emitida')}>Volver a por cobrar</button>}
-            {m.estado === 'emitida' && <button type="button" className="boton boton-crema" disabled={ocupado} onClick={() => { if (confirm('¿Anular la minuta? Es definitivo. Sus horas y suplidos vuelven a quedar pendientes.')) cambiar('anulada') }}>Anular</button>}
+            <button type="button" className="boton" onClick={() => window.print()}><Icono nombre="imprimir" />Imprimir o guardar en PDF</button>
+            {m.estado === 'emitida' && <button type="button" className="boton" disabled={ocupado} onClick={() => cambiar('cobrada')}>Marcar como cobrada</button>}
+            {m.estado === 'cobrada' && <button type="button" className="boton" disabled={ocupado} onClick={() => cambiar('emitida')}>Volver a por cobrar</button>}
+            {m.estado === 'emitida' && <button type="button" className="boton" disabled={ocupado} onClick={() => { if (confirm('¿Anular la minuta? Es definitivo. Sus horas y suplidos vuelven a quedar pendientes.')) cambiar('anulada') }}>Anular</button>}
           </div>
           {aviso && <p role="alert" className="mt-4 font-medium">{aviso}</p>}
         </Cabecera>
       </div>
       <article className="contenedor informe mt-8 print:mt-0">
-        <div className="max-w-[820px] print:max-w-none">
+        <div className="tarjeta max-w-[820px] p-5 sm:p-8 print:max-w-none print:border-0 print:p-0">
           <p className="font-medium text-aviso">Proforma sin valor de factura{m.estado === 'anulada' && '. ANULADA'}</p>
           <div className="mt-4 flex flex-wrap justify-between gap-6">
             <div><p className="font-serif text-[26px] leading-tight text-marino">{DESPACHO.nombre}</p><p className="text-gris">Despacho ficticio</p></div>
